@@ -1,7 +1,6 @@
-"""외부 데이터 수집: OpenAlex(논문), Hacker News, GitHub, 알라딘(국내·외국도서).
+"""외부 데이터 수집: OpenAlex(논문), Hacker News, 알라딘(국내·외국도서, 세일즈포인트 포함).
 
 모든 응답은 data/radar/cache/<날짜>/ 에 저장해 같은 날 다시 실행하면 재요청하지 않는다.
-GitHub은 비로그인 검색이 분당 10회라 천천히 돈다. 환경변수 GITHUB_TOKEN이 있으면 빨라진다.
 """
 from __future__ import annotations
 
@@ -20,11 +19,10 @@ from trend.collectors.common import clean, fetch, parse_pub_month
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE_ROOT = ROOT / "data" / "radar" / "cache"
-GH_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
 OA_KEY = os.environ.get("OPENALEX_API_KEY", "").strip()
 
 _last: dict[str, float] = {}
-GAP = {"openalex": 1.2, "hn": 0.2, "github": 2.2 if GH_TOKEN else 6.5, "aladin": 1.0}
+GAP = {"openalex": 1.2, "hn": 0.2, "aladin": 1.0}
 
 
 class Src:
@@ -117,33 +115,6 @@ class Src:
                  "url": f"https://news.ycombinator.com/item?id={h['objectID']}",
                  "date": (h.get("created_at") or "")[:10]} for h in hits]
 
-    # ── GitHub ──
-    def _gh(self, path: str, q: dict) -> dict | None:
-        h = {"User-Agent": "planning-radar", "Accept": "application/vnd.github+json"}
-        if GH_TOKEN:
-            h["Authorization"] = f"Bearer {GH_TOKEN}"
-        return self._json("github", "https://api.github.com/" + path + "?" + urllib.parse.urlencode(q), h)
-
-    def gh_topic_count(self, topic: str) -> int | None:
-        d = self._gh("search/repositories", {"q": f"topic:{topic} created:>={self.d(90)} stars:>=20", "per_page": "1"})
-        return d.get("total_count") if d else None
-
-    def gh_kr_devs(self, bio_kw: str, n: int = 6) -> list[dict]:
-        d = self._gh("search/users", {"q": f'"{bio_kw}" in:bio location:Korea', "sort": "followers", "per_page": str(n)})
-        return [{"name": u["login"], "url": u["html_url"]} for u in (d or {}).get("items", [])]
-
-    def gh_new_repos(self, n: int = 15) -> list[dict]:
-        d = self._gh("search/repositories", {"q": f"created:>={self.d(45)} stars:>=800", "sort": "stars", "per_page": "60"})
-        out = []
-        for r in (d or {}).get("items", []):
-            # 별만 부풀린 저장소 거르기: 설명이 없거나 포크가 지나치게 적은 것 제외
-            if not r.get("description") or r["forks_count"] < r["stargazers_count"] * 0.05:
-                continue
-            out.append({"name": r["full_name"], "desc": r["description"][:160], "stars": r["stargazers_count"],
-                        "lang": r.get("language") or "", "topics": r.get("topics", [])[:6], "url": r["html_url"],
-                        "created": r["created_at"][:10]})
-        return out[:n]
-
     # ── 알라딘 ──
     def aladin(self, keyword: str, foreign: bool = False) -> dict:
         target = "Foreign" if foreign else "Book"
@@ -176,7 +147,11 @@ def _aladin_book(box) -> dict | None:
         publisher = parts[1] if len(parts) > 1 else ""
         pub = parse_pub_month(parts[-1])
     href = t[0].get("href", "")
-    return {"title": clean(t[0].text_content()), "people": people, "publisher": publisher, "pub": pub, "url": href}
+    sub = box.xpath('.//span[@class="ss_f_g2"]')
+    sp = box.xpath('.//span[@class="sales_point"]')
+    return {"title": clean(t[0].text_content()), "sub": clean(sub[0].text_content()).lstrip("- ").strip() if sub else "",
+            "people": people, "publisher": publisher, "pub": pub, "url": href,
+            "sales": int(re.sub(r"[^\d]", "", sp[0].text_content()) or 0) if sp else 0}
 
 
 def _people(s: str) -> list[dict]:
