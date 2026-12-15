@@ -1,4 +1,5 @@
-"""외부 데이터 수집: OpenAlex(논문), Hacker News, 알라딘(국내·외국도서, 세일즈포인트 포함).
+"""외부 데이터 수집: OpenAlex(논문), Hacker News, 알라딘(국내·외국도서, 세일즈포인트 포함),
+잠재 저자용 브런치(작가·구독자)·인프런(강사·수강생)·유튜브(YOUTUBE_API_KEY가 있을 때만).
 
 모든 응답은 data/radar/cache/<날짜>/ 에 저장해 같은 날 다시 실행하면 재요청하지 않는다.
 """
@@ -20,9 +21,11 @@ from trend.collectors.common import clean, fetch, parse_pub_month
 ROOT = Path(__file__).resolve().parent.parent
 CACHE_ROOT = ROOT / "data" / "radar" / "cache"
 OA_KEY = os.environ.get("OPENALEX_API_KEY", "").strip()
+YT_KEY = os.environ.get("YOUTUBE_API_KEY", "").strip()
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"}
 
 _last: dict[str, float] = {}
-GAP = {"openalex": 1.2, "hn": 0.2, "aladin": 1.0}
+GAP = {"openalex": 1.2, "hn": 0.2, "aladin": 1.0, "brunch": 0.6, "inflearn": 0.6, "youtube": 0.2}
 
 
 class Src:
@@ -51,7 +54,10 @@ class Src:
                 data = fetch(url, retries=2, timeout=30)
         except Exception as e:  # noqa: BLE001
             msg = f"{kind}: {e}"
-            self.errors.append((msg.replace(OA_KEY, "KEY") if OA_KEY else msg)[:200])
+            for k in (OA_KEY, YT_KEY):
+                if k:
+                    msg = msg.replace(k, "KEY")
+            self.errors.append(msg[:200])
             return None
         key.write_bytes(data)
         return data
@@ -132,6 +138,81 @@ class Src:
             if b:
                 res["books"].append(b)
         return res
+
+
+    # ── 브런치: 주제 글을 쓴 작가 ──
+    def brunch_articles(self, keyword: str, n: int = 80) -> list[dict]:
+        url = ("https://api.brunch.co.kr/v1/search/article?" +
+               urllib.parse.urlencode({"q": keyword, "page": 1, "pageSize": n, "highlighter": "n", "escape": "y", "sortBy": "accu"}))
+        d = self._json("brunch", url, UA)
+        out = []
+        for a in ((d or {}).get("data") or {}).get("list") or []:
+            pid = a.get("profileId")
+            if not pid or not a.get("title"):
+                continue
+            out.append({"pid": pid, "name": (a.get("profile") or {}).get("userName") or pid, "title": clean(a["title"]),
+                        "summary": clean(a.get("contentSummary") or "")[:200], "no": a.get("no"),
+                        "date": date.fromtimestamp((a.get("publishTimestamp") or 0) / 1000).isoformat()})
+        return out
+
+    def brunch_profile(self, pid: str) -> dict | None:
+        d = self._json("brunch", f"https://api.brunch.co.kr/v1/profile/@{urllib.parse.quote(pid)}", UA)
+        p = (d or {}).get("data")
+        if not p:
+            return None
+        return {"name": p.get("userName") or pid, "followers": p.get("followerCount") or 0,
+                "articles": p.get("articleCount") or 0, "magazines": p.get("magazineCount") or 0,
+                "desc": _scrub(p.get("description") or ""), "detail": _scrub(p.get("descriptionDetail") or "")}
+
+    # ── 인프런: 주제 강의를 연 강사 ──
+    def inflearn(self, keyword: str, n: int = 30) -> list[dict]:
+        url = ("https://course-api.inflearn.com/client/api/v2/courses/search?" +
+               urllib.parse.urlencode({"keyword": keyword, "page_number": 1, "pageSize": n, "types": "ONLINE",
+                                       "sort": "POPULAR", "lang": "ko"}))
+        d = self._json("inflearn", url, UA)
+        out = []
+        for it in ((d or {}).get("data") or {}).get("items") or []:
+            c, ins = it.get("course") or {}, it.get("instructor") or {}
+            if not ins.get("id") or not c.get("title"):
+                continue
+            out.append({"iid": ins["id"], "name": clean(ins.get("name") or ""), "title": clean(c["title"]),
+                        "summary": clean(c.get("description") or "")[:200], "students": c.get("studentCount") or 0,
+                        "date": (c.get("publishedAt") or "")[:10], "slug": c.get("slug") or str(c.get("id"))})
+        return out
+
+    # ── 유튜브(선택): YOUTUBE_API_KEY가 있을 때만. 주제당 약 101 할당량(하루 무료 10,000) ──
+    def youtube(self, keyword: str) -> list[dict]:
+        if not YT_KEY:
+            return []
+        q = {"part": "snippet", "type": "video", "q": keyword, "regionCode": "KR", "relevanceLanguage": "ko",
+             "maxResults": 25, "publishedAfter": f"{self.d(365)}T00:00:00Z"}
+        url = "https://www.googleapis.com/youtube/v3/search?" + urllib.parse.urlencode(q)
+        d = self._json("youtube", url + "&key=" + YT_KEY, cache_url=url)
+        vids = (d or {}).get("items") or []
+        ids = list(dict.fromkeys(v["snippet"]["channelId"] for v in vids if v.get("snippet")))[:50]
+        if not ids:
+            return []
+        url = "https://www.googleapis.com/youtube/v3/channels?" + urllib.parse.urlencode({"part": "snippet,statistics", "id": ",".join(ids)})
+        ch = {c["id"]: c for c in ((self._json("youtube", url + "&key=" + YT_KEY, cache_url=url) or {}).get("items") or [])}
+        out = []
+        for v in vids:
+            s, c = v.get("snippet") or {}, ch.get((v.get("snippet") or {}).get("channelId"))
+            if not c:
+                continue
+            st = c.get("statistics") or {}
+            out.append({"cid": c["id"], "name": clean(c["snippet"].get("title") or ""), "title": clean(s.get("title") or ""),
+                        "summary": clean(s.get("description") or "")[:200], "date": (s.get("publishedAt") or "")[:10],
+                        "subs": int(st.get("subscriberCount") or 0), "vid": (v.get("id") or {}).get("videoId"),
+                        "desc": _scrub(c["snippet"].get("description") or "")})
+        return out
+
+
+def _scrub(s: str) -> str:
+    """연락처(메일·전화·카톡 ID)는 저장하지 않는다."""
+    s = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "", s)
+    s = re.sub(r"\d{2,4}[-.\s]\d{3,4}[-.\s]\d{4}", "", s)
+    s = re.sub(r"(카톡|카카오톡|오픈채팅|문의|연락)[^\n]*", "", s)
+    return clean(s)[:400]
 
 
 def _aladin_book(box) -> dict | None:

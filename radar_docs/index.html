@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IT 기획 레이더</title>
-<meta name="claude:search" content="바이브코더·직장인 같은 일반 독자를 겨냥한 IT·AI 도서 기획 레이더입니다. 바이브코딩, AI 업무 활용, AI+인문, AI+과학, AI+경제경영 주제마다 국내 판매 수요, 신간 상승세, 진입 여지, 해외 출간을 모아 기회 점수를 매기고, 잘 팔리는 국내 저자·역자·한국 연구자 후보를 보여 줍니다. 깊은 바다색 바탕에 기회 지도 산점도, 주제 순위 막대, 저자 후보 패널, 기획 메모 복사 기능이 있습니다.">
+<meta name="claude:search" content="바이브코더·직장인 같은 일반 독자를 겨냥한 IT·AI 도서 기획 레이더입니다. 바이브코딩, AI 업무 활용, AI+인문, AI+과학, AI+경제경영 주제마다 국내 판매 수요, 신간 상승세, 진입 여지, 해외 출간을 모아 기회 점수를 매기고, 아직 책을 내지 않은 브런치 작가·인프런 강사 같은 잠재 저자와 잘 팔리는 국내 저자·역자·한국 연구자 후보를 보여 줍니다. 깊은 바다색 바탕에 기회 지도 산점도, 주제 순위 막대, 저자 후보 패널, 기획 메모 복사 기능이 있습니다.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -109,6 +109,23 @@ h3{font-size:15.5px;margin:18px 0 8px}
 .links a{font-size:13.5px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--ink);min-height:40px;display:inline-flex;align-items:center}
 .links a:hover{border-color:var(--sky)}
 .copy{min-height:44px;padding:8px 16px;border-radius:12px;border:0;background:var(--pink);color:#fff;font-weight:700;cursor:pointer}
+/* 띠: 잠재 저자 */
+.s4{padding:36px 0;border-top:1px solid var(--line)}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+@media(max-width:1000px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.pc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.pc .ph{display:flex;align-items:flex-start;gap:8px}
+.pc .pn{font-weight:700;color:var(--ink);text-decoration:none;font-size:16.5px}.pc .pn:hover{color:var(--sky)}
+.pc .ps{margin-left:auto;font-size:22px;font-weight:700;color:var(--pink);font-variant-numeric:tabular-nums;line-height:1}
+.pc .pd{font-size:13px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc ul{margin:0;padding-left:18px;font-size:13px;color:var(--sub)}
+.pc .pw{font-size:13px}.pc .pw a{color:var(--ink);text-decoration:none}.pc .pw a:hover{color:var(--sky)}
+.pf{font-size:11.5px;padding:1px 7px;border-radius:6px;border:1px solid var(--line);color:var(--sub);white-space:nowrap}
+.st{font-size:11.5px;padding:1px 7px;border-radius:6px;font-weight:700;white-space:nowrap}
+.st.s0{background:#5fe0b5;color:var(--bg)}.st.s1{background:rgba(143,211,255,.2);color:var(--sky)}.st.s2{background:#ffb36b;color:var(--bg)}
+.pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.more{margin-top:12px;min-height:42px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:none;cursor:pointer;color:var(--ink)}
 .empty{color:var(--faint);font-size:14px;padding:6px 0}
 .note{font-size:13px;color:var(--faint);margin-top:8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -153,6 +170,17 @@ h3{font-size:15.5px;margin:18px 0 8px}
   <div class="rows" id="rows"></div>
 </div></section>
 
+<section class="s4"><div class="wrap">
+  <h2>잠재 저자 발굴 <span class="meta">아직 AI·IT 책을 내지 않은 사람</span></h2>
+  <div class="meta">브런치에서 이 주제로 글을 쓰는 작가, 인프런에서 관련 강의를 여는 강사 가운데 알라딘에서 AI·IT 책이 확인되지 않는 사람을 잠재력순으로 모았어요.</div>
+  <div class="pbar">
+    <div class="chips" id="pplat" role="group" aria-label="플랫폼" style="padding:0"></div>
+    <select id="pstat" aria-label="출간 상태"><option value="">모든 상태</option><option>책 없음</option><option>다른 분야 책</option><option>출간 언급</option></select>
+  </div>
+  <div class="pgrid" id="pot"></div>
+  <button class="more" id="pmore" hidden>더 보기</button>
+</div></section>
+
 <section class="s3"><div class="wrap">
   <h2>새로 떠오르는 신호</h2>
   <div class="meta">아직 주제 사전에 없는 흐름도 여기서 잡혀요. 눈에 띄는 게 있으면 radar/topics.py에 주제로 추가하세요.</div>
@@ -168,13 +196,15 @@ h3{font-size:15.5px;margin:18px 0 8px}
     <li><b>국내 수요</b>: 알라딘에서 그 주제 책(제목·부제에 주제어가 있는 책, 수험서 제외)의 세일즈포인트 합이에요. 일반 독자가 실제로 사는 주제인지 봐요.</li>
     <li><b>상승세</b>: 최근 12개월 신간이 판매에서 차지하는 비중(40%), 3대 서점 IT 베스트셀러에 든 관련 책 수(30%), Hacker News 화제 증가율(15%), 논문 비중 증가율(15%, 인문·과학·경영만)을 섞었어요.</li>
     <li><b>진입 여지</b>: 최근 18개월 신간 1권당 세일즈포인트예요. 수요에 비해 새 책이 적을수록 높아요.</li>
+    <li><b>잠재력</b>(잠재 저자) = 도달력 35%(브런치 구독자·인프런 수강생) + 주제 집중 25%(최근 2년 관련 글·강의 수) + 전문성 15%(프로필에 직업·전문 분야) + 최근성 15% + 긴 호흡 경험 10%(브런치북·매거진 연재, 강의 여러 개). 프로필에 ‘저서·출간’ 언급이 있으면 0.7배로 낮춰요.</li>
     <li><b>기회 점수</b> = 국내 수요 35% + 상승세 35% + 진입 여지 20% + 해외 출간 10%. 모두 주제끼리 비교한 백분위예요. 구역은 수요와 상승세가 각각 50 이상인지로 나눠요(기회, 신흥, 성숙, 비주류).</li>
   </ul>
   <h3>알아둘 점</h3>
   <ul>
     <li>점수는 상대 비교예요. 주제 사전(radar/topics.py)에 있는 주제끼리만 견줘요.</li>
     <li>알라딘 검색은 키워드가 넓게 걸려서 관련 없는 책이 섞일 수 있어요. 경쟁서 목록은 직접 확인해 주세요.</li>
-    <li>저자 후보는 공개된 저서와 논문에서 모은 이름이에요. 연락처는 모으지 않아요. 유튜버·강사는 상세 화면의 검색 바로가기로 찾아보세요.</li>
+    <li>저자 후보는 공개된 저서·논문·브런치 글·인프런 강의에서 모은 이름이에요. 연락처는 모으지 않아요. 섭외는 각 플랫폼의 공식 제안 창구를 이용하세요.</li>
+    <li>‘책 없음’은 알라딘에서 그 이름(실명·필명)으로 AI·IT 책을 찾지 못했다는 뜻이에요. 필명만 쓰는 사람은 실명으로 낸 책을 놓칠 수 있으니 섭외 전에 한 번 더 확인해 주세요.</li>
   </ul>
   <div id="errs"></div>
 </div></footer>
@@ -187,7 +217,7 @@ h3{font-size:15.5px;margin:18px 0 8px}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dates=window.__RADAR_DATES__||[];
-const st={field:'',sort:'score',zone:'',q:'',d:null,open:null,tab:'kr'};
+const st={field:'',sort:'score',zone:'',q:'',d:null,open:null,tab:'pt',plat:'',pstat:'',pn:12};
 const fcol=f=>`var(--${f})`;
 const num=v=>v==null?'–':Math.round(v);
 
@@ -222,7 +252,7 @@ function render(){
   $('#lede').textContent=b?`국내 수요 ${num(b.demand)}, 상승세 ${num(b.momentum)}, 진입 여지 ${num(b.room)}. 오른쪽 위 ‘기회’ 구역(일반 독자가 많이 사고, 최근 더 뜨는 주제)에 ${opp}개 주제가 있어요.`:'';
   $('#top5').innerHTML=best.slice(0,5).map((x,i)=>`<button class="tcard" data-id="${esc(x.id)}">
     <span class="rk">${i+1}</span><span><span class="tn">${esc(x.name)}</span><br><span class="ts"><span class="dot" style="background:${fcol(x.field)}"></span> ${esc(F[x.field])} · ${esc(x.zone)}</span></span><span class="sc">${num(x.score)}</span></button>`).join('');
-  rows();draw();signals();
+  rows();draw();signals();pot();
   $('#errs').innerHTML=d.errors.length?`<h3>수집 실패 ${d.errors.length}건</h3><ul>${d.errors.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:'';
 }
 function rows(){
@@ -271,18 +301,44 @@ function signals(){
   $('#hn').innerHTML=S.hn.map(h=>`<div class="sig"><a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.title)}</a><div class="d">${h.points.toLocaleString()}점 · 댓글 ${h.comments.toLocaleString()} · ${esc(h.date)}</div>${tags(h.match)}</div>`).join('')||'<div class="empty">수집된 글이 없어요.</div>';
 }
 
+// 잠재 저자
+const SC={'책 없음':'s0','다른 분야 책':'s1','출간 언급':'s2'};
+function pcard(c,withTopics){
+  const by=Object.fromEntries(st.d.topics.map(x=>[x.id,x]));
+  const w=c.works&&c.works[0];
+  return `<div class="pc"><div class="ph"><div><a class="pn" href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.name)}</a><br>
+    <span class="pf">${esc(c.platform)}</span> <span class="st ${SC[c.status]||''}">${esc(c.status)}</span></div><span class="ps" title="잠재력">${c.score}</span></div>
+    ${c.desc?`<div class="pd">${esc(c.desc)}</div>`:''}
+    <ul>${(c.reasons||[]).map(r=>`<li>${esc(r)}</li>`).join('')}</ul>
+    ${w?`<div class="pw">대표 ${c.platform==='인프런'?'강의':c.platform==='유튜브'?'영상':'글'}: <a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.title)}</a> <span class="meta">${esc(w.date)}</span></div>`:''}
+    ${withTopics?`<div>${(c.topics||[]).filter(id=>by[id]).map(id=>`<button class="tag" data-id="${esc(id)}">${esc(by[id].name)}</button>`).join('')}</div>`:''}</div>`;
+}
+function pot(){
+  const by=Object.fromEntries(st.d.topics.map(x=>[x.id,x]));
+  const all=(st.d.signals.potential||[]).filter(c=>!st.field||(c.topics||[]).some(id=>by[id]&&by[id].field===st.field));
+  const plats=[...new Set(all.map(c=>c.platform))];
+  $('#pplat').innerHTML=[['','전체']].concat(plats.map(p=>[p,p])).map(([k,v])=>`<button data-p="${esc(k)}" class="${st.plat===k?'on':''}">${esc(v)} ${k?all.filter(c=>c.platform===k).length:all.length}</button>`).join('');
+  const L=all.filter(c=>(!st.plat||c.platform===st.plat)&&(!st.pstat||c.status===st.pstat));
+  $('#pot').innerHTML=L.slice(0,st.pn).map(c=>pcard(c,true)).join('')||'<div class="empty">조건에 맞는 잠재 저자가 없어요.</div>';
+  $('#pmore').hidden=L.length<=st.pn;
+}
+$('#pplat').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){st.plat=b.dataset.p;st.pn=12;pot();}});
+$('#pstat').onchange=e=>{st.pstat=e.target.value;st.pn=12;pot();};
+$('#pmore').onclick=()=>{st.pn+=12;pot();};
+
 // 상세
 function people(x){
-  const T={kr:'국내 저자',tr:'역자',rs:'한국 연구자'};
+  const T={pt:'잠재 저자',kr:'출간 저자',tr:'역자',rs:'한국 연구자'};
   const list={
+    pt:(x.potential||[]).map(c=>pcard(c,false)),
     kr:(x.kr_authors||[]).map(a=>`<div class="bk"><b>${esc(a.name)}</b>${a.hanbit?'<span class="hb">한빛 저자</span>':''}<div class="m">관련 저서 ${a.books}권 · 세일즈포인트 ${a.sales.toLocaleString()} · 대표작 <a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.latest)}</a> (${esc(a.publisher)}, ${esc(a.pub||'')})</div></div>`),
     tr:(x.translators||[]).map(a=>`<div class="bk"><b>${esc(a.name)}</b>${a.hanbit?'<span class="hb">한빛 역자</span>':''}<div class="m">관련 번역서 ${a.books}권 · 대표작 <a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.latest)}</a> (${esc(a.publisher)})</div></div>`),
     rs:x.researchers==null?['<div class="empty">논문 검색 한도 때문에 기회 점수 상위 주제만 찾았어요. OPENALEX_API_KEY를 설정하면 모든 주제에서 찾아요.</div>']:(x.researchers.map(a=>`<div class="bk"><a href="${esc(a.url)}" target="_blank" rel="noopener"><b>${esc(a.name)}</b></a><div class="m">최근 2년 관련 논문 ${a.works}편 (국내 기관 소속)</div></div>`)),
   };
   const keys=Object.keys(T).filter(k=>k!=='rs'||['hum','sci','biz'].includes(x.field));
-  if(!keys.includes(st.tab))st.tab='kr';
+  if(!keys.includes(st.tab))st.tab='pt';
   return `<div class="tabs" role="tablist">${keys.map(k=>`<button role="tab" data-tab="${k}" aria-selected="${st.tab===k}" class="${st.tab===k?'on':''}">${T[k]} ${list[k].length&&!(k==='rs'&&x.researchers==null)?list[k].length:''}</button>`).join('')}</div>
-   <div>${list[st.tab].join('')||'<div class="empty">찾은 후보가 없어요. 아래 검색 바로가기를 써 보세요.</div>'}</div>`;
+   <div${st.tab==='pt'?' style="display:flex;flex-direction:column;gap:10px"':''}>${list[st.tab].join('')||'<div class="empty">찾은 후보가 없어요. 아래 검색 바로가기를 써 보세요.</div>'}</div>`;
 }
 function detail(id){
   const x=st.d.topics.find(t=>t.id===id);if(!x)return;
@@ -321,7 +377,9 @@ function memo(x){
   L.push('','국내 경쟁서(세일즈포인트순)');x.kr_books.slice(0,6).forEach(b=>L.push(`- ${b.title} / ${b.people} / ${b.publisher} / ${b.pub||''} / SP ${(b.sales||0).toLocaleString()}`));
   if((x.best||[]).length){L.push('','IT 베스트셀러 속 관련 책');x.best.slice(0,5).forEach(b=>L.push(`- ${b.title} (${b.store} ${b.rank}위)`));}
   L.push('','해외 신간');x.fo_books.slice(0,5).forEach(b=>L.push(`- ${b.title} / ${b.people} / ${b.publisher} / ${b.pub||''}`));
-  L.push('','저자 후보');
+  L.push('','잠재 저자(아직 AI·IT 책 없음)');
+  (x.potential||[]).slice(0,5).forEach(c=>L.push(`- [${c.platform}] ${c.name} (잠재력 ${c.score}, ${c.status}): ${(c.reasons||[]).slice(0,2).join(' · ')}${c.desc?' / 프로필: '+c.desc:''} ${c.url}`));
+  L.push('','출간 저자 후보');
   (x.kr_authors||[]).slice(0,5).forEach(a=>L.push(`- [국내 저자] ${a.name}: 관련 저서 ${a.books}권, 세일즈포인트 ${a.sales.toLocaleString()}, 대표작 『${a.latest}』(${a.publisher})${a.hanbit?' · 한빛 저자':''}`));
   (x.translators||[]).slice(0,3).forEach(a=>L.push(`- [역자] ${a.name}: 관련 번역서 ${a.books}권, 대표작 『${a.latest}』(${a.publisher})`));
   (x.researchers||[]).slice(0,4).forEach(a=>L.push(`- [연구자] ${a.name}: 최근 2년 관련 논문 ${a.works}편 ${a.url}`));
@@ -338,7 +396,7 @@ $('#dlg').addEventListener('click',async e=>{
 });
 document.addEventListener('click',e=>{
   const f=e.target.closest('#fields [data-f]');if(f){st.field=f.dataset.f;set(st.d);return;}
-  const t=e.target.closest('[data-id]');if(t&&!e.target.closest('dialog')){st.tab='kr';detail(t.dataset.id);}
+  const t=e.target.closest('[data-id]');if(t&&!e.target.closest('dialog')){st.tab='pt';detail(t.dataset.id);}
 });
 document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('circle[data-id]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();detail(t.dataset.id);}});
 $('#q').oninput=e=>{st.q=e.target.value.trim().toLowerCase();rows();};

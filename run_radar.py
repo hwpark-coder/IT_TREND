@@ -1,12 +1,13 @@
 """IT 기획 레이더: 트렌드 신호 수집 → 기회 점수 → 저자 후보 → 사이트(radar_docs/) 생성.
 
 사용법
-  python run_radar.py               오늘 데이터 수집 + 사이트 생성 (5분 안팎)
+  python run_radar.py               오늘 데이터 수집 + 사이트 생성 (처음 실행은 15분 안팎)
   python run_radar.py --rebuild     저장된 오늘 결과로 사이트만 다시 생성
   python run_radar.py --date 2026-12-15 --rebuild
 
 선택 환경변수
   OPENALEX_API_KEY   논문 검색 한도가 늘어 모든 주제에서 한국 연구자를 찾는다(무료 발급)
+  YOUTUBE_API_KEY    유튜버도 잠재 저자 후보로 찾는다(구글 클라우드에서 무료 발급, 하루 약 5,300 할당량 사용)
 """
 from __future__ import annotations
 
