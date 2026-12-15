@@ -1,0 +1,14 @@
+# 개인 파일
+tokyo-trip.html
+dokyo2027/
+
+# 실행 부산물
+logs/
+data/radar/cache/
+data/llm/
+__pycache__/
+*.pyc
+
+# 로컬 설정·비밀값
+.claude/
+.env

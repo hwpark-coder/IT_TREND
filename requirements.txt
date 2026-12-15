@@ -1,0 +1,3 @@
+lxml>=5.0
+playwright>=1.40      # 교보문고 수집용 (설치 후: python -m playwright install chromium)
+anthropic>=2.0        # 선택: Claude 심층 분석(--llm)

@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IT 도서 트렌드 트래커</title>
+<meta name="claude:search" content="교보문고·예스24·알라딘의 IT 분야 베스트셀러 순위를 매일 모아 보여주는 대시보드입니다. 통합 순위, 서점별 순위 변동, 급상승 도서의 원인 신호, 주제·출판사·가격대 트렌드, 편집자용 기획 주제 추천을 탭으로 나눠 봅니다. 짙은 남색 바탕에 파랑에서 빨강으로 이어지는 색 띠와 표지 카드로 구성된 출판 시장 트래커입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* VOICE  신문 그래픽 데스크처럼 결론 먼저, 숫자는 크게, 장식 없이
+   IDEA   일기도: 시장의 온도를 색 띠로 읽는다
+   PICTURE 주제 점유율 온도 띠 + 표지 TOP 10 진열대
+   COLOUR navy #0b1433 바탕, #3b4fd8→#4fc1c6→#f7e463→#e8452c 온도 스케일
+   TYPE   Red Hat Display(숫자·제목) + Pretendard(한글) / LAYOUT 결론·그래프 첫 화면, 아래로 상세 */
+:root{color-scheme:dark;
+  --bg:#0b1433;--panel:#111b42;--panel2:#17234f;--line:rgba(255,255,255,.09);--ink:#eef1ff;--sub:#a3add6;--faint:#6f7aa8;
+  --c1:#3b4fd8;--c2:#4fc1c6;--c3:#f7e463;--c4:#e8452c;
+  --up:#ff7a5c;--down:#86a5ff;--new:#f7e463;
+  --kyobo:#4fc1c6;--yes24:#8c98ff;--aladin:#ffa56b;
+  --r:16px;--num:"Red Hat Display","Pretendard Variable",Pretendard,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,16px)}
+header{position:sticky;top:0;z-index:20;background:rgba(11,20,51,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:14px;padding:14px 0 8px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font:800 18px/1 var(--num);letter-spacing:-.2px}
+.brand i{width:28px;height:10px;border-radius:99px;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c4))}
+.meta{color:var(--sub);font-size:13px}
+.spacer{flex:1}
+select,input[type=search]{font:inherit;font-size:16px;padding:8px 12px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink)}
+select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--c3);outline-offset:2px}
+/* 전역 검색 */
+.gs{position:relative;flex:0 1 340px;min-width:200px}
+.gs input{width:100%;padding-left:36px;padding-right:40px}
+.gs .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--faint);pointer-events:none}
+.gs kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:600 11px/1 var(--num);color:var(--faint);border:1px solid var(--line);border-radius:6px;padding:3px 6px;pointer-events:none}
+.gs input:focus~kbd,.gs input:not(:placeholder-shown)~kbd{display:none}
+.gs-pop{position:absolute;right:0;top:calc(100% + 8px);width:min(480px,92vw);max-height:min(70vh,560px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.5);padding:8px;display:none;z-index:30}
+.gs-pop.on{display:block}
+.gs-h{font-size:11.5px;color:var(--faint);padding:8px 10px 4px;letter-spacing:.4px}
+.gs-i{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;cursor:pointer}
+.gs-i.sel,.gs-i:hover{background:var(--panel2)}
+.gs-i .cover{width:34px;height:48px;flex:none}
+.gs-i .t{font-weight:600;font-size:14px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.gs-i .s{font-size:12px;color:var(--sub)}
+.gs-i .r{margin-left:auto;font:800 15px/1 var(--num);color:var(--c3);white-space:nowrap}
+.gs-i mark{background:color-mix(in srgb,var(--c3) 30%,transparent);color:inherit;border-radius:3px}
+.gs-all .t{color:var(--c3)}
+.gs-none{padding:18px 12px;color:var(--sub);font-size:14px}
+@media(max-width:640px){.gs{flex-basis:100%;order:5}}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+nav button{font:inherit;font-size:14.5px;background:none;border:0;padding:8px 14px;min-height:38px;color:var(--sub);cursor:pointer;border-radius:99px;white-space:nowrap}
+nav button:hover{color:var(--ink);background:var(--panel)}
+nav button.on{color:#0b1433;background:var(--ink);font-weight:700}
+main{padding:28px 0 72px}
+section.tab{display:none}section.tab.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){section.tab.on{animation:none}}
+h2{font:700 21px/1.25 var(--num);margin:40px 0 14px;letter-spacing:-.3px}
+h3{font-size:15px;margin:0 0 12px;font-weight:700}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:960px){.g4,.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.g4,.g3,.g2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px}
+.muted{color:var(--sub)}.small{font-size:13px}.faint{color:var(--faint)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.07);color:var(--ink);margin:3px 5px 3px 0;white-space:nowrap;text-decoration:none}
+a.chip:hover{background:rgba(255,255,255,.14)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.d-kyobo{background:var(--kyobo)}.d-yes24{background:var(--yes24)}.d-aladin{background:var(--aladin)}
+.up{color:var(--up)}.down{color:var(--down)}.newb{color:var(--new);font-weight:700}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums}
+/* 첫 화면 */
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;align-items:stretch}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.eyebrow{color:var(--sub);font-size:14px;margin-bottom:10px}
+.hero h1{font:800 clamp(30px,4.2vw,48px)/1.08 var(--num);letter-spacing:-1px;margin:0 0 14px;text-wrap:balance}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--c3),var(--c4));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:var(--sub);font-size:16.5px;max-width:60ch;margin:0 0 24px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi .v{font:800 clamp(26px,3vw,34px)/1.1 var(--num);letter-spacing:-.5px}
+.kpi .l{color:var(--sub);font-size:13px;margin-top:4px}
+.strip{display:flex;height:38px;border-radius:10px;overflow:hidden;margin:6px 0 18px}
+.strip span{display:block;height:100%;transition:filter .2s}.strip span:hover{filter:brightness(1.15)}
+/* 막대 */
+.bar{display:grid;grid-template-columns:minmax(0,34%) minmax(40px,1fr) 104px;align-items:center;gap:12px;margin:9px 0;font-size:14px}
+.bar .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .trk{background:rgba(255,255,255,.06);border-radius:99px;height:10px}
+.bar .fil{display:block;height:100%;border-radius:99px}
+.bar .val{text-align:right;white-space:nowrap;font-family:var(--num);font-variant-numeric:tabular-nums}
+.bar .val small{color:var(--faint);font-size:12px;font-family:inherit}
+/* 표지 진열대 */
+.shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+@media(max-width:960px){.shelf{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bk{cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px;transition:transform .15s,border-color .15s}
+.bk:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.22)}
+.bk .cv{position:relative;isolation:isolate;aspect-ratio:3/4.3;border-radius:8px;overflow:hidden;background:linear-gradient(160deg,var(--panel2),#0d1638)}
+.bk .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.bk .cv .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;font-weight:700;font-size:13px;color:var(--sub)}
+.bk .rnk{position:absolute;left:8px;top:8px;font:800 22px/1 var(--num);background:var(--bg);color:var(--ink);border-radius:8px;padding:5px 8px}
+.bk .t{font-weight:700;font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bk .p{font-size:12.5px;color:var(--sub)}
+.sr{display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;font-family:var(--num)}
+.sr span{display:inline-flex;align-items:center;gap:4px}
+/* 표 */
+.tbl{border:1px solid var(--line);border-radius:var(--r);overflow:auto;max-height:78vh;background:var(--panel)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:12.5px;color:var(--sub);font-weight:600;background:var(--panel2);position:sticky;top:0;white-space:nowrap;z-index:1}
+td.nw{white-space:nowrap;font-size:13px;color:var(--sub)}
+tr.clk{cursor:pointer}tr.clk:hover td{background:rgba(255,255,255,.035)}
+.cover{width:40px;height:57px;object-fit:cover;border-radius:4px;background:var(--panel2);display:block}
+.cover.lg{width:120px;height:172px;border-radius:8px}
+.bt{font-weight:650;line-height:1.38}
+.bs{color:var(--sub);font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.rk{white-space:nowrap;font-family:var(--num);font-variant-numeric:tabular-nums}
+.rk b{font-size:16px}
+.mv{font-size:12px;margin-left:4px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.filters label{display:inline-flex;gap:6px;align-items:center;min-height:40px}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:960px){.cols3{grid-template-columns:minmax(0,1fr)}}
+.slist{list-style:none;margin:0;padding:0}
+.slist li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;align-items:center}
+.slist li:hover .bt{color:var(--c3)}
+.slist .n{width:28px;text-align:right;font:800 17px/1 var(--num)}
+.slist .m{width:64px;text-align:center;flex:none}
+.surge{display:grid;grid-template-columns:120px minmax(0,1fr);gap:22px;margin-bottom:16px}
+@media(max-width:600px){.surge{grid-template-columns:minmax(0,1fr)}}
+.sx{font:800 15px/1 var(--num);color:var(--c3)}
+.sig{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin:10px 0;font-size:14px}
+.sig b{white-space:nowrap}.sig b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c2);margin-right:7px;vertical-align:2px}
+.sig span{color:var(--sub)}
+.ai{background:linear-gradient(135deg,rgba(59,79,216,.22),rgba(79,193,198,.12));border:1px solid rgba(140,152,255,.3);border-radius:12px;padding:14px 16px;margin-top:14px}
+.ai .tag{font-size:12.5px;font-weight:700;color:var(--c2);margin-bottom:4px}
+.conf-확인{color:var(--c2);font-weight:700}.conf-추정{color:var(--c3);font-weight:700}
+ul.ins{margin:0;padding-left:20px}ul.ins li{margin:7px 0}ul.ins li::marker{color:var(--c3)}
+.cloud span{display:inline-block;margin:4px 10px 4px 0;line-height:1.15;font-family:var(--num)}
+.rec .type{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;margin-bottom:8px}
+.rec h3{font-size:16.5px;margin:2px 0 8px;line-height:1.4}
+.rec .angle{background:rgba(247,228,99,.08);border:1px solid rgba(247,228,99,.22);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14px}
+.rec .angle b{color:var(--c3)}
+.empty{color:var(--sub);padding:22px;text-align:center;border:1px dashed var(--line);border-radius:var(--r)}
+.warn{background:rgba(247,228,99,.07);border:1px solid rgba(247,228,99,.25);border-radius:12px;padding:11px 16px;margin-bottom:18px;font-size:14px;color:#f3edc0}
+code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:5px;font-size:.92em;overflow-wrap:anywhere}
+.modal{position:fixed;inset:0;background:rgba(4,8,24,.72);backdrop-filter:blur(4px);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:48px 16px}
+.modal.on{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:20px;max-width:840px;width:100%;padding:26px 28px;position:relative}
+.modal .x{position:absolute;right:12px;top:10px;border:0;background:none;font-size:26px;cursor:pointer;color:var(--sub);width:44px;height:44px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin:8px 0;color:var(--sub)}
+.note{font-size:13px;color:var(--faint);margin-top:10px}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mini div{background:var(--panel2);border-radius:12px;padding:12px}
+.mini b{display:block;font:800 22px/1.1 var(--num)}
+.cmp td:nth-child(n+2){text-align:right;font-family:var(--num)}
+.cmp th:nth-child(n+2){text-align:right}
+svg text{font-family:"Red Hat Display",sans-serif}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><i></i>IT 도서 트렌드</div>
+      <span class="meta" id="meta"></span>
+      <span class="spacer"></span>
+      <div class="gs" id="gs">
+        <svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg>
+        <input type="search" id="gq" placeholder="책·저자·출판사·주제 검색" aria-label="전체 검색" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="gpop">
+        <kbd>/</kbd>
+        <div class="gs-pop" id="gpop" role="listbox"></div>
+      </div>
+      <label class="small muted">기준일 <select id="dateSel" aria-label="기준일"></select></label>
+    </div>
+    <nav id="nav">
+      <button data-t="summary" class="on">요약</button>
+      <button data-t="overall">통합 순위</button>
+      <button data-t="stores">서점별 순위</button>
+      <button data-t="surge">급상승 분석</button>
+      <button data-t="trend">트렌드 분석</button>
+      <button data-t="ideas">편집자 추천 주제</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <div id="warn"></div>
+  <section class="tab on" id="t-summary"><div class="empty">데이터를 불러오는 중입니다.</div></section>
+  <section class="tab" id="t-overall"></section>
+  <section class="tab" id="t-stores"></section>
+  <section class="tab" id="t-surge"></section>
+  <section class="tab" id="t-trend"></section>
+  <section class="tab" id="t-ideas"></section>
+</main>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box"><button class="x" onclick="closeModal()" aria-label="닫기">×</button><div id="mbody"></div></div></div>
+
+<script src="data/index.js"></script>
+<script>
+const STORES=["kyobo","yes24","aladin"];
+const SN={kyobo:"교보문고",yes24:"예스24",aladin:"알라딘"};
+const SC={kyobo:"#4fc1c6",yes24:"#8c98ff",aladin:"#ffa56b"};
+const STOPS=[[59,79,216],[79,193,198],[247,228,99],[232,69,44]];
+let D=null, BY={};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* 온도 스케일: t=0 파랑 … 1 빨강 */
+function heat(t){t=Math.max(0,Math.min(1,t))*(STOPS.length-1);const i=Math.min(Math.floor(t),STOPS.length-2),f=t-i,a=STOPS[i],b=STOPS[i+1];return `rgb(${a.map((v,k)=>Math.round(v+(b[k]-v)*f)).join(",")})`}
+const heatRank=(i,n)=>heat(1-i/Math.max(n-1,1));
+
+function loadDate(d){
+  window.__TREND__=window.__TREND__||{};
+  if(window.__TREND__[d]) return render(window.__TREND__[d]);
+  const s=document.createElement("script"); s.src=`data/${d}.js`; s.onload=()=>render(window.__TREND__[d]);
+  s.onerror=()=>{$("#t-summary").innerHTML=`<div class="empty">${esc(d)} 데이터를 불러오지 못했습니다.</div>`};
+  document.head.appendChild(s);
+}
+function init(){
+  const dates=window.__TREND_DATES__||[];
+  if(!dates.length){$("#t-summary").innerHTML='<div class="empty">아직 수집된 데이터가 없습니다. <code>python run_daily.py</code>를 실행하세요.</div>';return}
+  $("#dateSel").innerHTML=dates.map(d=>`<option>${esc(d)}</option>`).join("");
+  $("#dateSel").onchange=e=>loadDate(e.target.value);
+  document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+  const h=location.hash.slice(1); if(h) showTab(h);
+  window.addEventListener("hashchange",()=>showTab(location.hash.slice(1)));
+  loadDate(dates[0]);
+}
+function showTab(t){
+  if(!$("#t-"+t)) return;
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));
+  history.replaceState(null,"","#"+t); window.scrollTo({top:0});
+}
+
+/* ───── 공통 조각 ───── */
+function mvHtml(mv){
+  if(!mv||mv.unknown) return "";
+  if(mv.new) return `<span class="mv newb" title="${mv.prev?`직전 ${mv.prev}위`:"직전 50위 밖"}">NEW${mv.prev?`<span class="faint" style="font-weight:400"> ${mv.prev}→</span>`:""}</span>`;
+  if(mv.delta>0) return `<span class="mv up">▲${mv.delta}</span>`;
+  if(mv.delta<0) return `<span class="mv down">▼${-mv.delta}</span>`;
+  return `<span class="mv faint">–</span>`;
+}
+function rankCell(b,st){
+  const r=b.ranks[st]; if(r==null) return `<td class="rk faint">·</td>`;
+  return `<td class="rk"><b>${r}</b>${mvHtml((b.move||{})[st])}</td>`;
+}
+const cover=(b,lg)=>b.cover_local?`<img class="cover${lg?" lg":""}" loading="lazy" src="${esc(b.cover_local)}" alt="" onerror="this.style.visibility='hidden'">`:`<div class="cover${lg?" lg":""}"></div>`;
+const chips=a=>(a||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join("");
+const stRanks=b=>STORES.filter(s=>b.ranks[s]!=null).map(s=>`<span><span class="dot d-${s}"></span>${b.ranks[s]}${mvHtml(b.move[s])}</span>`).join("");
+function aiFor(title){
+  const a=D.ai&&D.ai.surges||[]; const n=t=>String(t).replace(/\s/g,"");
+  return a.find(x=>n(x.title)===n(title)||n(title).startsWith(n(x.title))||n(x.title).startsWith(n(title)));
+}
+function bars(rows,lab,val,fmt,color){
+  const max=Math.max(...rows.map(val),1);
+  return rows.map((r,i)=>`<div class="bar"><span class="lab" title="${esc(lab(r))}">${esc(lab(r))}</span><span class="trk"><span class="fil" style="width:${Math.max(val(r)/max*100,2)}%;background:${color?color(r,i):heatRank(i,rows.length)}"></span></span><span class="val">${fmt(r)}</span></div>`).join("");
+}
+const STORE_LEGEND=`<div class="legend">${STORES.map(s=>`<span><span class="dot d-${s}"></span> ${SN[s]}</span>`).join("")}</div>`;
+
+/* ───── 렌더 ───── */
+function render(data){
+  D=data; BY={}; D.books.forEach(b=>BY[b.key]=b);
+  $("#meta").textContent=`${D.date} 기준 · 누적 ${D.days_tracked}일 · 서점별 상위 50위`;
+  const errs=Object.entries(D.errors||{});
+  let w="";
+  if(errs.length) w+=`<div class="warn">수집 실패: ${errs.map(([s,e])=>`${SN[s]} (${esc(String(e).slice(0,120))})`).join(", ")}</div>`;
+  if(D.days_tracked<2) w+=`<div class="warn">수집 첫날입니다. 예스24·알라딘의 순위 변동은 내일부터 계산되고, 교보문고는 서점이 제공하는 전일 순위로 변동을 표시합니다.</div>`;
+  $("#warn").innerHTML=w;
+  renderSummary(); renderOverall(); renderStores(); renderSurge(); renderTrend(); renderIdeas();
+}
+
+function renderSummary(){
+  const T=D.trend, rows=T.topic_rows;
+  const n3=D.books.filter(b=>b.store_count===3).length;
+  const fresh=D.books.filter(b=>b.age_months!=null&&b.age_months<=3).length;
+  const aiShare=Math.round(rows.filter(r=>/AI|LLM/.test(r.topic)).reduce((s,r)=>s+r.share,0));
+  const top=D.books[0], s1=D.surges.length?BY[D.surges[0]]:null;
+  const head=aiShare>=30?`오늘 IT 베스트의 <em>${aiShare}%</em>는 AI 책입니다`:`'${esc(rows[0].topic)}'이 IT 베스트 <em>점유율 1위</em>입니다`;
+  const tot=rows.reduce((s,r)=>s+r.share,0)||1;
+  const surges=D.surges.slice(0,3).map(k=>BY[k]);
+  const ai=D.ai;
+  $("#t-summary").innerHTML=`
+  <div class="hero">
+    <div>
+      <div class="eyebrow">${esc(D.date)} · 교보문고 · 예스24 · 알라딘 IT 베스트 통합</div>
+      <h1>${head}</h1>
+      <p class="lede">통합 1위는 『${esc(top.title)}』(${esc(top.publisher)})${s1?`, 가장 가파르게 오른 책은 『${esc(s1.title)}』`:""}입니다.</p>
+      <div class="kpis">
+        <div class="kpi"><div class="v">${D.books.length}</div><div class="l">추적 도서</div></div>
+        <div class="kpi"><div class="v">${n3}</div><div class="l">3사 공통 순위권</div></div>
+        <div class="kpi"><div class="v" style="color:var(--c3)">${D.surges.length}</div><div class="l">급상승</div></div>
+        <div class="kpi"><div class="v">${Math.round(fresh/D.books.length*100)}<span style="font-size:.55em">%</span></div><div class="l">3개월 내 신간</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>주제별 점유율 <span class="small faint">순위 가중</span></h3>
+      <div class="strip" aria-hidden="true">${rows.map((r,i)=>`<span title="${esc(r.topic)} ${r.share}%" style="width:${r.share/tot*100}%;background:${heatRank(i,rows.length)}"></span>`).join("")}</div>
+      ${bars(rows.slice(0,8),r=>r.topic,r=>r.share,r=>`${r.share}% <small>${r.count}권</small>`)}
+    </div>
+  </div>
+  <h2>오늘의 통합 TOP 10</h2>
+  <div class="shelf">${D.books.slice(0,10).map(b=>`<div class="bk" onclick="openBook('${b.key}')">
+    <div class="cv">${b.cover_local?`<img loading="lazy" src="${esc(b.cover_local)}" alt="" onerror="this.remove()">`:""}<div class="ph" style="z-index:-1">${esc(b.title)}</div><span class="rnk">${b.overall_rank}</span></div>
+    <div class="t">${esc(b.title)}</div><div class="p">${esc(b.publisher)}</div><div class="sr">${stRanks(b)}</div></div>`).join("")}</div>
+  ${STORE_LEGEND}
+  <div class="grid g2" style="margin-top:28px">
+    <div class="card"><h3>오늘의 인사이트</h3><ul class="ins">${D.insights.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>
+      ${ai&&ai.trend_commentary?`<div class="ai"><div class="tag">Claude 분석</div><ul class="ins">${ai.trend_commentary.slice(0,4).map(i=>`<li>${esc(i)}</li>`).join("")}</ul></div>`:""}
+    </div>
+    <div class="card"><h3>급상승 TOP 3</h3>
+      ${surges.map(b=>`<div style="display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="openBook('${b.key}')">${cover(b)}<div style="flex:1"><div class="bt">${esc(b.title)}</div><div class="sr muted" style="margin:3px 0">${stRanks(b)}</div><div>${(b.signals||[]).slice(0,3).map(s=>`<span class="chip">${esc(s.type)}</span>`).join("")}</div></div><span class="sx">${Math.round(b.surge)}</span></div>`).join("")||'<div class="muted">없음</div>'}
+      <p style="margin:14px 0 0"><a href="#surge" onclick="showTab('surge');return false" style="color:var(--c2)">급상승 원인 분석 보기 →</a></p>
+    </div>
+  </div>
+  <p class="note">통합 점수는 서점별 (51 − 순위)를 더한 값입니다. 여러 서점에서 순위가 높을수록 위로 올라갑니다.</p>`;
+}
+
+function overallTable(list){
+  return `<div class="tbl"><table><thead><tr><th>#</th><th></th><th>도서</th><th>출판사</th><th>출간</th>${STORES.map(s=>`<th><span class="dot d-${s}"></span> ${SN[s]}</th>`).join("")}<th>주제</th></tr></thead><tbody>
+  ${list.map(b=>`<tr class="clk" onclick="openBook('${b.key}')"><td class="rk"><b>${b.overall_rank}</b></td><td>${cover(b)}</td>
+   <td><div class="bt">${esc(b.title)}</div><div class="bs">${esc(b.subtitle)}</div></td><td class="nw">${esc(b.publisher)}</td><td class="nw">${esc(b.pub_month||"")}</td>
+   ${STORES.map(s=>rankCell(b,s)).join("")}<td>${chips(b.topics)}</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+
+function renderOverall(){
+  const topics=[...new Set(D.books.flatMap(b=>b.topics))];
+  const pubs=[...new Set(D.books.map(b=>b.publisher))].sort();
+  $("#t-overall").innerHTML=`<div class="filters">
+    <input type="search" id="q" placeholder="제목·저자·출판사 검색" aria-label="검색">
+    <select id="ft" aria-label="주제"><option value="">전체 주제</option>${topics.map(t=>`<option>${esc(t)}</option>`).join("")}</select>
+    <select id="fp" aria-label="출판사"><option value="">전체 출판사</option>${pubs.map(t=>`<option>${esc(t)}</option>`).join("")}</select>
+    <select id="fs" aria-label="서점 수"><option value="0">서점 수 무관</option><option value="2">2곳 이상</option><option value="3">3곳 모두</option></select>
+    <label class="small"><input type="checkbox" id="fn"> 3개월 내 신간만</label>
+    <span class="small muted" id="cnt"></span></div><div id="otbl"></div>`;
+  const apply=()=>{
+    const qt=$("#q").value.trim().toLowerCase().split(/\s+/).filter(Boolean), t=$("#ft").value, p=$("#fp").value, s=+$("#fs").value, n=$("#fn").checked;
+    const L=D.books.filter(b=>(!qt.length||qt.every(w=>nz(b.title+b.subtitle+b.authors+b.publisher+b.topics.join("")+(b.isbn||"")).includes(w)))&&(!t||b.topics.includes(t))&&(!p||b.publisher===p)&&b.store_count>=s&&(!n||(b.age_months!=null&&b.age_months<=3)));
+    $("#cnt").textContent=`${L.length}권`; $("#otbl").innerHTML=L.length?overallTable(L):'<div class="empty">조건에 맞는 책이 없습니다.</div>';
+  };
+  ["#q","#ft","#fp","#fs","#fn"].forEach(id=>$(id).oninput=apply); apply();
+}
+
+function renderStores(){
+  $("#t-stores").innerHTML=`<div class="cols3">${STORES.map(st=>{
+    const L=D.books.filter(b=>b.ranks[st]!=null).sort((a,b)=>a.ranks[st]-b.ranks[st]);
+    const prev=(D.prev_dates||{})[st];
+    return `<div class="card"><h3 style="display:flex;align-items:center;gap:8px"><span class="dot d-${st}" style="width:11px;height:11px"></span>${SN[st]}<span class="small faint" style="font-weight:400;margin-left:auto">${prev?`${esc(prev)} 대비`:(st==="kyobo"?"서점 제공 전일 대비":"비교 데이터 없음")}</span></h3>
+    ${L.length?`<ul class="slist">${L.map(b=>`<li onclick="openBook('${b.key}')"><span class="n">${b.ranks[st]}</span><span class="m">${mvHtml(b.move[st])}</span><span style="flex:1"><div class="bt" style="font-size:14px">${esc(b.title)}</div><div class="small faint">${esc(b.publisher)}${b.store_count>1?` · ${b.store_count}곳 순위권`:""}</div></span></li>`).join("")}</ul>`:'<div class="muted">수집 실패</div>'}</div>`}).join("")}</div>`;
+}
+
+function renderSurge(){
+  const L=D.surges.map(k=>BY[k]);
+  const ai=D.ai;
+  let h=`<p class="muted" style="max-width:75ch;margin-top:0">순위 상승폭, 신규 진입, 상위권 가중치, 여러 서점 동시 상승, 판매지수 증가를 합산해 고른 책입니다. 원인은 데이터로 확인되는 규칙 기반 신호와, Claude 분석을 켰을 때의 웹 검색 기반 심층 분석으로 나뉩니다.</p>`;
+  if(!ai) h+=`<div class="warn">심층 원인 분석(웹 검색)은 꺼져 있습니다. <code>python run_daily.py --llm</code>으로 실행하면 이벤트, 미디어 노출, 기술 이슈 같은 실제 원인을 근거 링크와 함께 보여줍니다.</div>`;
+  if(!L.length) h+=`<div class="empty">오늘은 급상승 기준을 넘은 책이 없습니다.</div>`;
+  h+=L.map((b,i)=>{
+    const a=aiFor(b.title);
+    return `<div class="card surge"><div onclick="openBook('${b.key}')" style="cursor:pointer">${cover(b,1)}</div><div>
+      <div class="small faint">급상승 ${i+1}위 · 점수 <span class="sx">${b.surge}</span></div>
+      <h3 style="font-size:19px;margin:4px 0;cursor:pointer;line-height:1.35" onclick="openBook('${b.key}')">${esc(b.title)}</h3>
+      <div class="small muted">${esc(b.authors)} · ${esc(b.publisher)} · ${esc(b.pub_month||"")} 출간 · 리뷰 ${b.reviews}건</div>
+      <div style="margin:10px 0">${STORES.filter(s=>b.ranks[s]).map(s=>{const m=b.move[s];return `<span class="chip"><span class="dot d-${s}"></span>${SN[s]} ${m&&m.prev?`<span class="faint">${m.prev} →</span> `:""}<b class="num">${b.ranks[s]}위</b>${mvHtml(m)}</span>`}).join("")}${chips(b.topics)}</div>
+      ${(b.signals||[]).map(s=>`<div class="sig"><b>${esc(s.type)}</b><span>${esc(s.detail)}</span></div>`).join("")||'<div class="small muted">특이 신호 없음</div>'}
+      ${a?`<div class="ai"><div class="tag">Claude 심층 분석 · 웹 검색</div><div style="margin:6px 0">${esc(a.summary)}</div>
+        ${(a.causes||[]).map(c=>`<div class="sig"><b><span class="conf-${esc(c.confidence)}">${esc(c.confidence)}</span></b><span><b style="color:var(--ink)">${esc(c.cause)}</b> ${esc(c.evidence)}</span></div>`).join("")}
+        ${(a.sources||[]).length?`<div class="small">근거: ${a.sources.map((u,j)=>`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--c2)">[${j+1}]</a>`).join(" ")}</div>`:""}</div>`:""}
+    </div></div>`}).join("");
+  if(D.fallers&&D.fallers.length){
+    h+=`<h2>하락 폭이 큰 책</h2><div class="card"><ul class="slist">${D.fallers.map(f=>{const b=BY[f.key];return `<li onclick="openBook('${b.key}')"><span class="down num" style="width:56px;font-weight:700">▼${f.drop}</span><span style="flex:1"><span class="bt">${esc(b.title)}</span> <span class="small faint">${esc(b.publisher)}</span></span></li>`}).join("")}</ul></div>`;
+  }
+  $("#t-surge").innerHTML=h;
+}
+
+function renderTrend(){
+  const T=D.trend, ai=D.ai;
+  const hasCmp=Object.keys(T.comparisons||{}).length>0;
+  const dcol=r=>{const d=r.delta_7d??r.delta_30d; return d==null?"":` <small class="${d>0?"up":d<0?"down":""}">${d>0?"+":""}${d}%p</small>`};
+  const p10=T.profile_top10, pr=T.profile_rest;
+  const maxKw=Math.max(...T.keywords.map(k=>k.weight),1);
+  const kv=o=>Object.entries(o).map(([k,v])=>({k,v}));
+  let h=`<div class="grid g2">
+   <div class="card"><h3>주제별 점유율 <span class="small faint">${hasCmp?`${Object.values(T.comparisons).map(esc).join(" · ")} 대비`:"순위 가중"}</span></h3>
+     ${bars(T.topic_rows,r=>r.topic,r=>r.share,r=>`${r.share}%${dcol(r)} <small>${r.count}권</small>`)}</div>
+   <div class="card"><h3>주제 점유율 추이</h3>${lineChart(T.series)}</div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+   <div class="card"><h3>TOP 10과 11위 이하 비교</h3>
+     <table class="cmp"><thead><tr><th></th><th>TOP 10</th><th>11위 이하</th></tr></thead><tbody>
+     <tr><td>출간 후 경과(중앙값)</td><td>${p10.median_age??"-"}개월</td><td>${pr.median_age??"-"}개월</td></tr>
+     <tr><td>판매가(중앙값)</td><td>${(p10.median_price||0).toLocaleString()}원</td><td>${(pr.median_price||0).toLocaleString()}원</td></tr>
+     <tr><td>리뷰 수(중앙값)</td><td>${p10.median_reviews??"-"}</td><td>${pr.median_reviews??"-"}</td></tr>
+     <tr><td>2개 이상 서점 동시 진입</td><td>${p10.multi_store}%</td><td>${pr.multi_store}%</td></tr>
+     <tr><td>AI 주제 비율</td><td>${p10.ai_ratio}%</td><td>${pr.ai_ratio}%</td></tr></tbody></table>
+     ${ai&&ai.top_book_traits?`<div class="ai"><div class="tag">Claude 해석</div><ul class="ins">${ai.top_book_traits.map(i=>`<li>${esc(i)}</li>`).join("")}</ul></div>`:""}
+   </div>
+   <div class="card"><h3>제목 키워드 <span class="small faint">순위 가중</span></h3>
+     <div class="cloud">${T.keywords.map((k,i)=>{const t=k.weight/maxKw;return `<span style="font-size:${13+Math.round(t*20)}px;font-weight:${t>.4?800:500};color:${t>.25?heat(.25+t*.75):"var(--sub)"}">${esc(k.word)}</span>`}).join("")}</div>
+     <h3 style="margin-top:18px">새로 뜨는 키워드 <span class="small faint">최근 4개월 신간에만 등장</span></h3><div>${chips(T.emerging_keywords)||'<span class="muted small">없음</span>'}</div>
+   </div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+   <div class="card"><h3>출판사 점유율</h3>${bars(T.publishers.slice(0,10),r=>r.publisher,r=>r.share,r=>`${r.share}% <small>${r.count}권</small>`)}</div>
+   <div class="card"><h3>출간 시기</h3>${bars(kv(T.freshness),r=>r.k,r=>r.v,r=>`${r.v}권`,(r,i)=>heat(1-i/3))}
+     <h3 style="margin-top:20px">독자 수준 <span class="small faint">제목 기준</span></h3>${bars(kv(T.levels),r=>r.k,r=>r.v,r=>`${r.v}권`,()=>"var(--c2)")}</div>
+   <div class="card"><h3>가격대</h3>${bars(T.price_bands,r=>r.band,r=>r.count,r=>`${r.count}권 <small>점수 ${r.avg_score}</small>`,(r,i)=>heat(i/4))}
+     <p class="note">평균 점수가 높을수록 그 가격대 책이 더 높은 순위에 있습니다.</p></div>
+  </div>
+  <h2>서점별 차이</h2><div class="cols3">${STORES.map(st=>{const m=T.store_mix[st];return `<div class="card"><h3 style="display:flex;align-items:center;gap:8px"><span class="dot d-${st}" style="width:11px;height:11px"></span>${SN[st]}</h3>
+     <div class="small faint">많이 팔리는 주제</div><div style="margin:4px 0 12px">${Object.entries(m.topics).map(([t,c])=>`<span class="chip">${esc(t)} <b class="num">${c}</b></span>`).join("")}</div>
+     <div class="small faint">이 서점에만 있는 책</div><ul class="ins small">${m.only_here.map(t=>`<li>${esc(t)}</li>`).join("")||"<li>없음</li>"}</ul></div>`}).join("")}</div>
+  <h2>스테디셀러 <span class="small faint" style="font-family:inherit;font-weight:400">출간 24개월 이상 순위권</span></h2><div class="card">${chips(T.longsellers)||'<span class="muted">없음</span>'}</div>`;
+  $("#t-trend").innerHTML=h;
+}
+
+function lineChart(S){
+  const dates=S.dates||[], names=Object.keys(S.topics||{});
+  if(dates.length<2) return `<div class="empty small">추이 그래프는 데이터가 2일 이상 쌓이면 표시됩니다. 현재 ${dates.length}일째입니다.</div>`;
+  const W=560,H=250,pl=36,pr=12,pt=12,pb=28;
+  const mx=Math.max(5,...names.flatMap(n=>S.topics[n]));
+  const x=i=>pl+(W-pl-pr)*i/(dates.length-1), y=v=>pt+(H-pt-pb)*(1-v/mx);
+  let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="주제 점유율 추이">`;
+  for(let k=0;k<=4;k++){const v=mx*k/4;g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${pl-7}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="#6f7aa8">${Math.round(v)}%</text>`}
+  [0,Math.floor((dates.length-1)/2),dates.length-1].forEach(i=>g+=`<text x="${x(i)}" y="${H-8}" font-size="11" text-anchor="middle" fill="#6f7aa8">${esc(dates[i].slice(5))}</text>`);
+  names.forEach((n,j)=>{g+=`<polyline fill="none" stroke="${heatRank(j,names.length)}" stroke-width="2.5" stroke-linejoin="round" points="${S.topics[n].map((v,i)=>`${x(i)},${y(v)}`).join(" ")}"/>`});
+  return g+`</svg><div class="legend">${names.map((n,j)=>`<span><span class="dot" style="background:${heatRank(j,names.length)}"></span> ${esc(n)}</span>`).join("")}</div>`;
+}
+
+const REC_C={"수요 상승":"var(--c4)","경쟁 공백":"var(--c3)","리뉴얼 기회":"var(--c2)","새 키워드":"#b9a6ff","독자층 공백":"var(--c2)","시즌":"var(--sub)"};
+function renderIdeas(){
+  const ai=D.ai;
+  let h=`<p class="muted" style="max-width:75ch;margin-top:0">순위 데이터에서 찾은 기회(수요 상승, 경쟁 공백, 리뉴얼, 새 키워드, 독자층 공백, 시즌)를 기획 주제로 정리했습니다.${ai?" Claude가 웹 검색으로 시장 이슈를 확인해 만든 제안을 먼저 보여줍니다.":""}</p>`;
+  if(ai&&ai.editor_topics&&ai.editor_topics.length){
+    h+=`<h2>Claude 추천 기획 주제</h2><div class="grid g2">${ai.editor_topics.map(t=>`<div class="card rec"><span class="type" style="background:rgba(247,228,99,.12);color:var(--c3)">우선순위 ${esc(t.priority||"")}</span><h3>${esc(t.title)}</h3>
+      <div>${esc(t.concept)}</div>
+      <div class="sig"><b>타깃 독자</b><span>${esc(t.target_reader)}</span></div>
+      <div class="sig"><b>왜 지금</b><span>${esc(t.why_now)}</span></div>
+      <div class="sig"><b>차별화</b><span>${esc(t.differentiation)}</span></div>
+      <div class="sig"><b>형식</b><span>${esc(t.format)}</span></div>
+      ${(t.competing_books||[]).length?`<div class="small faint" style="margin-top:6px">경쟁서: ${t.competing_books.map(esc).join(" / ")}</div>`:""}</div>`).join("")}</div>`;
+  } else {
+    h+=`<div class="warn">Claude 추천 주제는 꺼져 있습니다. <code>python run_daily.py --llm</code>으로 실행하면 웹 검색으로 확인한 시장 이슈를 바탕으로 타깃 독자, 차별화, 경쟁서까지 담은 기획안을 만듭니다.</div>`;
+  }
+  h+=`<h2>데이터 기반 기획 신호</h2><div class="grid g2">${D.recommendations.map(r=>{const c=REC_C[r.type]||"var(--sub)";return `<div class="card rec"><span class="type" style="color:${c};background:color-mix(in srgb,${c} 14%,transparent)">${esc(r.type)}</span><h3>${esc(r.title)}</h3><div class="small muted">${esc(r.why)}</div>
+     ${r.examples.length?`<div class="small faint" style="margin-top:8px">관련 도서: ${r.examples.map(esc).join(" / ")}</div>`:""}
+     <div class="angle"><b>기획 포인트</b> ${esc(r.angle)}</div></div>`}).join("")}</div>`;
+  $("#t-ideas").innerHTML=h;
+}
+
+function openBook(key){
+  const b=BY[key]; if(!b) return;
+  const H=(D.history||{})[key];
+  const a=aiFor(b.title);
+  $("#mbody").innerHTML=`<div style="display:flex;gap:22px;flex-wrap:wrap">${cover(b,1)}<div style="flex:1;min-width:240px">
+    <div class="small faint">통합 ${b.overall_rank}위 · 점수 ${b.score}</div><h3 style="font-size:22px;margin:4px 0;line-height:1.3">${esc(b.title)}</h3>
+    <div class="muted">${esc(b.subtitle)}</div>
+    <div class="small" style="margin-top:8px">${esc(b.authors)} · ${esc(b.publisher)} · ${esc(b.pub_month||"")} 출간</div>
+    <div class="small muted">${b.sale_price?b.sale_price.toLocaleString()+"원":""}${b.rating?` · 평점 ${b.rating}`:""} · 리뷰 ${b.reviews}건${b.isbn?` · ISBN ${esc(b.isbn)}`:""}</div>
+    <div style="margin:10px 0">${chips(b.topics)}${chips(b.levels)}${chips(b.tags)}</div>
+    <div>${STORES.filter(s=>b.ranks[s]).map(s=>`<a class="chip" href="${esc(b.urls[s])}" target="_blank" rel="noopener"><span class="dot d-${s}"></span>${SN[s]} <b class="num">${b.ranks[s]}위</b>${mvHtml(b.move[s])} ↗</a>`).join("")}</div>
+  </div></div>
+  <h3 style="margin-top:22px">순위 추이</h3>${histChart(H)}
+  ${b.signals?`<h3 style="margin-top:18px">급상승 신호</h3>${b.signals.map(s=>`<div class="sig"><b>${esc(s.type)}</b><span>${esc(s.detail)}</span></div>`).join("")}`:""}
+  ${a?`<div class="ai"><div class="tag">Claude 심층 분석</div>${esc(a.summary)}</div>`:""}
+  ${b.description?`<h3 style="margin-top:18px">책 소개</h3><div class="small muted" style="white-space:pre-line;max-width:70ch">${esc(b.description)}</div>`:""}`;
+  $("#modal").classList.add("on");
+}
+/* ───── 전역 검색 ───── */
+const nz=t=>String(t??"").toLowerCase().replace(/\s+/g,"");
+function hl(text,q){
+  text=String(text??""); if(!q) return esc(text);
+  const i=text.toLowerCase().indexOf(q.toLowerCase()); if(i<0) return esc(text);
+  return esc(text.slice(0,i))+"<mark>"+esc(text.slice(i,i+q.length))+"</mark>"+esc(text.slice(i+q.length));
+}
+let GS=[],GI=-1;
+function gsSearch(){
+  const raw=$("#gq").value.trim(), pop=$("#gpop");
+  if(!raw||!D){pop.classList.remove("on");$("#gq").setAttribute("aria-expanded","false");return}
+  const toks=raw.toLowerCase().split(/\s+/).filter(Boolean);
+  const hit=hay=>{const h=nz(hay);return toks.every(t=>h.includes(t))};
+  const books=D.books.map(b=>{
+    const tt=nz(b.title+b.subtitle);
+    let sc=toks.every(t=>tt.includes(t))?(tt.startsWith(toks[0])?3:2):hit(b.title+b.subtitle+b.authors+b.publisher+b.topics.join("")+(b.isbn||""))?1:0;
+    return [sc,b];
+  }).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]||a[1].overall_rank-b[1].overall_rank).map(x=>x[1]);
+  const topics=[...new Set(D.books.flatMap(b=>b.topics))].filter(hit);
+  const pubs=[...new Set(D.books.map(b=>b.publisher))].filter(hit);
+  const cnt=(f)=>D.books.filter(f).length;
+  GS=[]; let h="";
+  if(books.length){GS.push(()=>gsAll(raw));h+=`<div class="gs-i gs-all" role="option" data-i="0"><div><div class="t">'${esc(raw)}' 검색 결과 ${books.length}권 모두 보기</div><div class="s">통합 순위 탭에서 목록으로 보기 · Enter</div></div><span class="r">→</span></div>`}
+  if(topics.length){h+=`<div class="gs-h">주제</div>`;topics.slice(0,4).forEach(t=>{GS.push(()=>gsFilter("#ft",t));h+=`<div class="gs-i" role="option" data-i="${GS.length-1}"><div><div class="t">${hl(t,raw)}</div><div class="s">통합 순위에서 ${cnt(b=>b.topics.includes(t))}권 보기</div></div></div>`})}
+  if(pubs.length){h+=`<div class="gs-h">출판사</div>`;pubs.slice(0,4).forEach(p=>{GS.push(()=>gsFilter("#fp",p));h+=`<div class="gs-i" role="option" data-i="${GS.length-1}"><div><div class="t">${hl(p,raw)}</div><div class="s">통합 순위에서 ${cnt(b=>b.publisher===p)}권 보기</div></div></div>`})}
+  if(books.length){h+=`<div class="gs-h">도서 ${books.length}권</div>`;books.slice(0,8).forEach(b=>{GS.push(()=>openBook(b.key));h+=`<div class="gs-i" role="option" data-i="${GS.length-1}">${cover(b)}<div style="min-width:0"><div class="t">${hl(b.title,raw)}</div><div class="s">${hl(b.authors,raw)} · ${hl(b.publisher,raw)}</div></div><span class="r">${b.overall_rank}<span class="faint" style="font-size:11px;font-weight:500">위</span></span></div>`})}
+  if(!GS.length) h=`<div class="gs-none">'${esc(raw)}'와 맞는 책이 ${esc(D.date)} 순위에 없습니다.</div>`;
+  pop.innerHTML=h; pop.classList.add("on"); $("#gq").setAttribute("aria-expanded","true");
+  GI=-1; gsMark();
+  pop.querySelectorAll(".gs-i").forEach(el=>{el.onmousedown=e=>{e.preventDefault();gsGo(+el.dataset.i)}});
+}
+function gsMark(){document.querySelectorAll("#gpop .gs-i").forEach(el=>{const on=+el.dataset.i===GI;el.classList.toggle("sel",on);if(on)el.scrollIntoView({block:"nearest"})})}
+function gsGo(i){const f=GS[i];if(!f)return;$("#gpop").classList.remove("on");$("#gq").value="";$("#gq").blur();f()}
+function gsAll(raw){
+  showTab("overall"); $("#ft").value=""; $("#fp").value=""; $("#fs").value="0"; $("#fn").checked=false;
+  $("#q").value=raw; $("#q").dispatchEvent(new Event("input"));
+}
+function gsFilter(sel,val){
+  showTab("overall"); $("#q").value=""; $("#ft").value=""; $("#fp").value="";
+  $(sel).value=val; $(sel).dispatchEvent(new Event("input"));
+}
+$("#gq").value="";
+$("#gq").addEventListener("input",gsSearch);
+$("#gq").addEventListener("focus",gsSearch);
+$("#gq").addEventListener("blur",()=>setTimeout(()=>$("#gpop").classList.remove("on"),120));
+$("#gq").addEventListener("keydown",e=>{
+  if(e.key==="ArrowDown"&&GS.length){GI=(GI+1)%GS.length;gsMark();e.preventDefault()}
+  else if(e.key==="ArrowUp"&&GS.length){GI=(GI-1+GS.length)%GS.length;gsMark();e.preventDefault()}
+  else if(e.key==="Enter"&&GS.length){gsGo(GI>=0?GI:0);e.preventDefault()}
+  else if(e.key==="Escape"){$("#gq").value="";$("#gpop").classList.remove("on");$("#gq").blur()}
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="/"&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&!$("#modal").classList.contains("on")){e.preventDefault();$("#gq").focus()}
+});
+
+function closeModal(){$("#modal").classList.remove("on")}
+$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+
+function histChart(H){
+  if(!H||H.dates.length<2) return `<div class="empty small">순위 추이는 2일 이상 데이터가 쌓이면 표시됩니다.</div>`;
+  const W=720,Ht=210,pl=30,pr=12,pt=12,pb=26, n=H.dates.length;
+  const x=i=>pl+(W-pl-pr)*i/(n-1), y=r=>pt+(Ht-pt-pb)*(r-1)/49;
+  let g=`<svg viewBox="0 0 ${W} ${Ht}" width="100%" role="img" aria-label="서점별 순위 추이">`;
+  [1,10,20,30,40,50].forEach(r=>g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(r)}" y2="${y(r)}" stroke="rgba(255,255,255,.08)"/><text x="${pl-6}" y="${y(r)+4}" font-size="11" text-anchor="end" fill="#6f7aa8">${r}</text>`);
+  [0,Math.floor((n-1)/2),n-1].forEach(i=>g+=`<text x="${x(i)}" y="${Ht-6}" font-size="11" text-anchor="middle" fill="#6f7aa8">${esc(H.dates[i].slice(5))}</text>`);
+  STORES.forEach(s=>{
+    let seg=[],out="";
+    const flush=()=>{if(seg.length)out+=`<polyline fill="none" stroke="${SC[s]}" stroke-width="2.5" stroke-linejoin="round" points="${seg.join(" ")}"/>`;seg=[]};
+    H.ranks[s].forEach((r,i)=>{if(r!=null&&r<=50)seg.push(`${x(i)},${y(r)}`);else flush()}); flush();
+    H.ranks[s].forEach((r,i)=>{if(r!=null&&r<=50)out+=`<circle cx="${x(i)}" cy="${y(r)}" r="3" fill="${SC[s]}"/>`});
+    g+=out;
+  });
+  return g+`</svg>${STORE_LEGEND}`;
+}
+init();
+</script>
+</body>
+</html>

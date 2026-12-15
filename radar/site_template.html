@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IT 기획 레이더</title>
+<meta name="claude:search" content="IT·AI 도서 기획 편집자용 레이더입니다. 개발, AI, AI+인문, AI+과학, AI+경제경영 주제마다 논문·Hacker News·GitHub 화제성과 해외·국내 출간 현황을 모아 기회 점수를 매기고, 주제별로 국내 저자·역자·한국 연구자·개발자 후보를 보여 줍니다. 깊은 바다색 바탕에 기회 지도 산점도, 주제 순위 막대, 저자 후보 패널, 기획 메모 복사 기능이 있습니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;500;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0d2d4d;--panel:#10355a;--line:rgba(143,211,255,.16);--ink:#fff;--sub:#a9c4dc;--faint:#7393b0;
+  --sky:#8fd3ff;--pink:#ff5c8a;
+  --dev:#8fd3ff;--ai:#ff5c8a;--hum:#c3a6ff;--sci:#5fe0b5;--biz:#ffb36b;
+  --f:"Hanken Grotesk","Pretendard Variable",Pretendard,"Malgun Gothic",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--sky)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,16px)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+header{position:sticky;top:0;z-index:10;background:rgba(10,37,64,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0}
+.brand{font-weight:700;font-size:18px;display:flex;align-items:center;gap:10px}
+.brand svg{width:26px;height:26px}
+.meta{color:var(--sub);font-size:13px}
+.sp{flex:1}
+select,input[type=search]{font-size:16px;min-height:42px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+.chips button{flex:none;min-height:40px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--sub);cursor:pointer;display:flex;align-items:center;gap:7px}
+.chips button.on{background:var(--ink);color:var(--bg);font-weight:700;border-color:var(--ink)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+/* 띠 1: 지도 */
+.s1{padding:34px 0 40px;background:linear-gradient(180deg,var(--bg),var(--bg2))}
+.eyebrow{color:var(--sky);font-size:14px;font-weight:500}
+h1{font-weight:300;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:8px 0 10px;letter-spacing:-.5px}
+h1 b{font-weight:700}
+.lede{color:var(--sub);max-width:70ch;margin:0 0 22px}
+.hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.map{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px}
+#map{display:block;width:100%;height:min(62vh,520px);min-height:340px}
+#map text{fill:var(--sub);font-size:12px;font-family:var(--f)}
+#map .lbl{fill:var(--ink);font-size:12.5px;font-weight:500;pointer-events:none}
+#map .q{fill:var(--faint);font-size:13px;font-weight:700}
+#map circle{cursor:pointer;stroke:var(--bg);stroke-width:1.5}
+#map circle:hover{stroke:var(--ink)}
+.top5{display:flex;flex-direction:column;gap:10px}
+.top5 h2{margin:0 0 4px}
+.tcard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;text-align:left;width:100%}
+.tcard:hover{border-color:var(--sky)}
+.rk{font-size:28px;font-weight:300;width:30px;text-align:center}
+.tn{font-weight:700}
+.ts{font-size:13px;color:var(--sub)}
+.sc{font-size:26px;font-weight:700;color:var(--pink);font-variant-numeric:tabular-nums}
+/* 띠 2: 순위 */
+.s2{padding:36px 0;border-top:1px solid var(--line)}
+h2{font-size:22px;font-weight:700;margin:0 0 6px}
+.bar-h{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.rows{display:flex;flex-direction:column;gap:2px}
+.row{display:grid;grid-template-columns:36px minmax(0,1.4fr) 64px minmax(0,1fr) minmax(0,1.3fr);gap:14px;align-items:center;padding:10px 12px;border-radius:12px;cursor:pointer;background:none;border:0;text-align:left;width:100%}
+.row:hover{background:var(--panel)}
+.row .n{color:var(--faint);font-variant-numeric:tabular-nums;text-align:right}
+.zone{font-size:12.5px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--sub);justify-self:start}
+.zone.z기회{background:var(--pink);color:#fff;border-color:var(--pink);font-weight:700}
+.zone.z경쟁{color:var(--sky);border-color:var(--sky)}
+.track{height:10px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--pink);border-radius:99px}
+.scw{display:flex;align-items:center;gap:10px}.scw b{width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px;color:var(--sub)}
+.mini .track{height:6px;margin-top:3px}.mini .track i{background:var(--sky)}
+.rowh{font-size:12.5px;color:var(--faint);cursor:default}.rowh:hover{background:none}
+@media(max-width:760px){.row{grid-template-columns:28px minmax(0,1fr) auto;row-gap:6px}.row .mini{grid-column:2/4}.row .zone{grid-column:3;grid-row:1}.row .scw{grid-column:2/4}.rowh{display:none}}
+/* 띠 3: 신호 */
+.s3{padding:36px 0 56px;border-top:1px solid var(--line);background:var(--bg2)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.sig{padding:12px 0;border-bottom:1px solid var(--line)}
+.sig a{color:var(--ink);font-weight:500;text-decoration:none}.sig a:hover{color:var(--sky)}
+.sig .d{font-size:13.5px;color:var(--sub);margin-top:2px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:rgba(143,211,255,.14);color:var(--sky);margin:4px 4px 0 0;border:0;cursor:pointer}
+footer{padding:28px 0 50px;color:var(--sub);font-size:14px}
+footer h3{color:var(--ink);font-size:15px;margin:18px 0 6px}
+footer ul{margin:0;padding-left:20px}
+/* 상세 */
+dialog{width:min(980px,100vw);max-height:92vh;margin:auto;padding:0;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(3,12,24,.72)}
+@media(max-width:640px){dialog{max-height:100vh;height:100vh;border-radius:0}}
+.dh{position:sticky;top:0;background:var(--bg);display:flex;gap:12px;align-items:flex-start;padding:22px 24px 14px;border-bottom:1px solid var(--line);z-index:1}
+.dh h2{font-size:30px;font-weight:300;margin:2px 0 4px}
+.x{margin-left:auto;min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:none;cursor:pointer;font-size:20px}
+.db{padding:18px 24px 28px}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media(max-width:640px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.k{background:var(--panel);border-radius:12px;padding:10px 12px}.k b{display:block;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}.k span{font-size:12.5px;color:var(--sub)}
+.k.main b{color:var(--pink)}
+.why{margin:0 0 18px;padding-left:20px;color:var(--sub)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:760px){.g2{grid-template-columns:minmax(0,1fr)}}
+h3{font-size:15.5px;margin:18px 0 8px}
+.bk{padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.bk a{color:var(--ink);text-decoration:none;font-weight:500}.bk a:hover{color:var(--sky)}
+.bk .m{color:var(--sub);font-size:13px}
+.new{color:var(--pink);font-size:12px;font-weight:700;margin-left:4px}
+.hb{font-size:11.5px;font-weight:700;background:var(--sky);color:var(--bg);border-radius:6px;padding:1px 6px;margin-left:6px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
+.tabs button{min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:none;cursor:pointer;color:var(--sub)}
+.tabs button.on{background:var(--sky);color:var(--bg);border-color:var(--sky);font-weight:700}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.links a{font-size:13.5px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--ink);min-height:40px;display:inline-flex;align-items:center}
+.links a:hover{border-color:var(--sky)}
+.copy{min-height:44px;padding:8px 16px;border-radius:12px;border:0;background:var(--pink);color:#fff;font-weight:700;cursor:pointer}
+.empty{color:var(--faint);font-size:14px;padding:6px 0}
+.note{font-size:13px;color:var(--faint);margin-top:8px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#8fd3ff" stroke-width="1.5"/><circle cx="13" cy="13" r="6" fill="none" stroke="#8fd3ff" stroke-opacity=".5"/><path d="M13 13 L22 6" stroke="#ff5c8a" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="9" r="2" fill="#ff5c8a"/></svg>IT 기획 레이더</div>
+    <span class="meta" id="meta"></span>
+    <span class="sp"></span>
+    <label class="meta" for="date">기준일</label>
+    <select id="date"></select>
+  </div>
+  <div class="chips" id="fields" role="group" aria-label="분야"></div>
+</div></header>
+
+<main>
+<section class="s1"><div class="wrap">
+  <div class="eyebrow" id="eyebrow">이번 주 가장 큰 기회</div>
+  <h1 id="headline">데이터를 불러오는 중이에요</h1>
+  <p class="lede" id="lede"></p>
+  <div class="hero">
+    <div class="map"><svg id="map" role="img" aria-label="주제별 화제성과 국내 공백 지도"></svg></div>
+    <div class="top5"><h2>기회 점수 TOP 5</h2><div id="top5" class="top5"></div></div>
+  </div>
+</div></section>
+
+<section class="s2"><div class="wrap">
+  <h2>주제 순위</h2>
+  <div class="muted meta">주제를 누르면 근거, 경쟁서, 저자 후보가 열려요.</div>
+  <div class="bar-h">
+    <input type="search" id="q" placeholder="주제 찾기" aria-label="주제 찾기">
+    <select id="sort" aria-label="정렬">
+      <option value="score">기회 점수순</option><option value="heat">화제성순</option>
+      <option value="overseas">해외 출간순</option><option value="gap">국내 공백순</option>
+    </select>
+    <select id="zone" aria-label="구역">
+      <option value="">모든 구역</option><option>기회</option><option>경쟁</option><option>잠재</option><option>정체</option>
+    </select>
+  </div>
+  <div class="rows" id="rows"></div>
+</div></section>
+
+<section class="s3"><div class="wrap">
+  <h2>새로 떠오르는 신호</h2>
+  <div class="meta">아직 주제 사전에 없는 흐름도 여기서 잡혀요. 눈에 띄는 게 있으면 radar/topics.py에 주제로 추가하세요.</div>
+  <div class="cols">
+    <div><h3>GitHub 신규 인기 저장소 <span class="meta">최근 45일</span></h3><div id="repos"></div></div>
+    <div><h3>Hacker News 화제 글 <span class="meta">최근 30일</span></h3><div id="hn"></div></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <h3>점수 계산법</h3>
+  <ul>
+    <li><b>화제성</b>: 올해 관련 논문 비중이 전년보다 늘어난 정도(OpenAlex), Hacker News 최근 90일 화제 글 수와 증가율, 최근 90일 GitHub 신규 저장소 수(개발·AI). 주제끼리 비교한 백분위의 평균이에요.</li>
+    <li><b>해외 출간</b>: 알라딘 외국도서 판매량 상위 50권 가운데 최근 18개월 신간 수의 백분위예요.</li>
+    <li><b>국내 공백</b>: 알라딘 국내도서 판매량 상위 50권 가운데 최근 18개월 신간이 적을수록 높아요. 수험서는 뺐어요.</li>
+    <li><b>기회 점수</b> = 화제성 45% + 해외 출간 25% + 국내 공백 30%. 구역은 화제성과 국내 공백이 각각 50 이상인지로 나눠요(기회, 경쟁, 잠재, 정체).</li>
+  </ul>
+  <h3>알아둘 점</h3>
+  <ul>
+    <li>점수는 상대 비교예요. 주제 사전(radar/topics.py)에 있는 주제끼리만 견줘요.</li>
+    <li>알라딘 검색은 키워드가 넓게 걸려서 관련 없는 책이 섞일 수 있어요. 경쟁서 목록은 직접 확인해 주세요.</li>
+    <li>저자 후보는 공개된 저서·논문·GitHub 프로필에서 모은 이름이에요. 연락처는 모으지 않아요.</li>
+  </ul>
+  <div id="errs"></div>
+</div></footer>
+
+<dialog id="dlg" aria-labelledby="dt"><div id="dc"></div></dialog>
+
+<script src="data/index.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dates=window.__RADAR_DATES__||[];
+const st={field:'',sort:'score',zone:'',q:'',d:null,open:null,tab:'kr'};
+const fcol=f=>`var(--${f})`;
+const num=v=>v==null?'–':Math.round(v);
+
+function load(date,cb){
+  if(window.__RADAR__&&window.__RADAR__[date])return cb(window.__RADAR__[date]);
+  const s=document.createElement('script');s.src=`data/${date}.js`;s.onload=()=>cb(window.__RADAR__[date]);
+  s.onerror=()=>{$('#headline').textContent='데이터 파일을 찾지 못했어요'};document.body.appendChild(s);
+}
+$('#date').innerHTML=dates.map(d=>`<option>${esc(d)}</option>`).join('');
+$('#date').onchange=e=>load(e.target.value,set);
+
+function set(d){
+  st.d=d;
+  const F=d.fields;
+  $('#fields').innerHTML=[['','전체']].concat(Object.entries(F)).map(([k,v])=>
+    `<button data-f="${k}" class="${st.field===k?'on':''}">${k?`<span class="dot" style="background:${fcol(k)}"></span>`:''}${esc(v)}</button>`).join('');
+  $('#meta').textContent=`주제 ${d.topics.length}개 · ${d.date} 수집`;
+  render();
+  route();
+}
+function topics(){
+  let t=st.d.topics.filter(x=>!st.field||x.field===st.field);
+  return t;
+}
+function render(){
+  const d=st.d, t=topics(), F=d.fields;
+  const best=[...t].sort((a,b)=>(b.score??0)-(a.score??0));
+  const b=best[0];
+  $('#eyebrow').textContent=(st.field?F[st.field]+' 분야에서 ':'')+'지금 가장 큰 기회';
+  $('#headline').innerHTML=b?`<b>${esc(b.name)}</b>, 기회 점수 ${num(b.score)}`:'해당 주제가 없어요';
+  const opp=t.filter(x=>x.zone==='기회').length;
+  $('#lede').textContent=b?`화제성 ${num(b.heat)}, 해외 출간 ${num(b.overseas)}, 국내 공백 ${num(b.gap)}. 오른쪽 위 ‘기회’ 구역(뜨는데 국내 책은 적은 주제)에 ${opp}개 주제가 있어요.`:'';
+  $('#top5').innerHTML=best.slice(0,5).map((x,i)=>`<button class="tcard" data-id="${esc(x.id)}">
+    <span class="rk">${i+1}</span><span><span class="tn">${esc(x.name)}</span><br><span class="ts"><span class="dot" style="background:${fcol(x.field)}"></span> ${esc(F[x.field])} · ${esc(x.zone)}</span></span><span class="sc">${num(x.score)}</span></button>`).join('');
+  rows();draw();signals();
+  $('#errs').innerHTML=d.errors.length?`<h3>수집 실패 ${d.errors.length}건</h3><ul>${d.errors.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:'';
+}
+function rows(){
+  const F=st.d.fields;
+  let t=topics().filter(x=>(!st.zone||x.zone===st.zone)&&(!st.q||(x.name+x.ko+x.foreign).toLowerCase().includes(st.q)));
+  t.sort((a,b)=>(b[st.sort]??-1)-(a[st.sort]??-1));
+  const bar=(l,v)=>`<div>${l} ${num(v)}<div class="track"><i style="width:${v??0}%"></i></div></div>`;
+  $('#rows').innerHTML=`<div class="row rowh"><span></span><span>주제</span><span>구역</span><span>기회 점수</span><span>세부 점수</span></div>`+
+   (t.map((x,i)=>`<button class="row" data-id="${esc(x.id)}"><span class="n">${i+1}</span>
+    <span><b>${esc(x.name)}</b><br><span class="ts"><span class="dot" style="background:${fcol(x.field)}"></span> ${esc(F[x.field])}</span></span>
+    <span class="zone z${esc(x.zone)}">${esc(x.zone)}</span>
+    <span class="scw"><b>${num(x.score)}</b><span class="track" style="flex:1"><i style="width:${x.score??0}%"></i></span></span>
+    <span class="mini">${bar('화제성',x.heat)}${bar('해외',x.overseas)}${bar('공백',x.gap)}</span></button>`).join('')||'<div class="empty">조건에 맞는 주제가 없어요.</div>');
+}
+function draw(){
+  const svg=$('#map'),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const p={l:44,r:16,t:16,b:40},iw=W-p.l-p.r,ih=H-p.t-p.b;
+  const X=v=>p.l+iw*(v??0)/100,Y=v=>p.t+ih*(1-(v??0)/100);
+  const t=topics();
+  const lab=new Set([...t].sort((a,b)=>(b.score??0)-(a.score??0)).slice(0,W<560?6:12).map(x=>x.id));
+  let s=`<rect x="${X(50)}" y="${Y(100)}" width="${iw/2}" height="${ih/2}" fill="rgba(255,92,138,.08)"/>`;
+  s+=`<line x1="${X(50)}" x2="${X(50)}" y1="${Y(0)}" y2="${Y(100)}" stroke="rgba(143,211,255,.2)"/><line x1="${X(0)}" x2="${X(100)}" y1="${Y(50)}" y2="${Y(50)}" stroke="rgba(143,211,255,.2)"/>`;
+  s+=`<text class="q" x="${X(100)-8}" y="${Y(100)+18}" text-anchor="end" style="fill:var(--pink)">기회</text><text class="q" x="${X(0)+8}" y="${Y(100)+18}">경쟁</text><text class="q" x="${X(100)-8}" y="${Y(0)-10}" text-anchor="end">잠재</text><text class="q" x="${X(0)+8}" y="${Y(0)-10}">정체</text>`;
+  s+=`<text x="${X(100)}" y="${H-8}" text-anchor="end">국내 공백 →</text><text x="${X(0)}" y="${H-8}">← 국내 경쟁서 많음</text>`;
+  s+=`<text transform="translate(14 ${Y(50)}) rotate(-90)" text-anchor="middle">화제성 →</text>`;
+  const dots=[...t].sort((a,b)=>(a.overseas??0)-(b.overseas??0));
+  s+=dots.map(x=>`<circle data-id="${esc(x.id)}" cx="${X(x.gap)}" cy="${Y(x.heat)}" r="${5+(x.overseas??0)/14}" fill="${fcol(x.field)}" fill-opacity=".85" tabindex="0" role="button" aria-label="${esc(x.name)}"><title>${esc(x.name)} · 기회 ${num(x.score)} (화제성 ${num(x.heat)}, 해외 ${num(x.overseas)}, 공백 ${num(x.gap)})</title></circle>`).join('');
+  // 라벨은 점수 높은 순으로 놓고, 이미 놓인 라벨과 겹치면 건너뛴다
+  const boxes=[];
+  s+=[...t].filter(x=>lab.has(x.id)).sort((a,b)=>(b.score??0)-(a.score??0)).map(x=>{
+    const cx=X(x.gap),cy=Y(x.heat),r=x.gap>75,w=x.name.length*12+4,o=7+(x.overseas??0)/14;
+    const x0=r?cx-o-w:cx+o,b={x0,x1:x0+w,y0:cy-9,y1:cy+9};
+    if(boxes.some(q=>b.x0<q.x1&&b.x1>q.x0&&b.y0<q.y1&&b.y1>q.y0))return'';
+    boxes.push(b);
+    return`<text class="lbl" x="${r?cx-o:cx+o}" y="${cy+4}" text-anchor="${r?'end':'start'}">${esc(x.name)}</text>`}).join('');
+  s+=`<text x="${X(50)}" y="${H-8}" text-anchor="middle" style="font-size:11.5px">원 크기 = 해외 출간</text>`;
+  svg.innerHTML=s;
+}
+const ro=new ResizeObserver(()=>st.d&&draw());ro.observe($('#map'));
+function signals(){
+  const S=st.d.signals,by=Object.fromEntries(st.d.topics.map(x=>[x.id,x]));
+  const tags=m=>(m||[]).filter(id=>by[id]).map(id=>`<button class="tag" data-id="${esc(id)}">${esc(by[id].name)}</button>`).join('');
+  $('#repos').innerHTML=S.repos.map(r=>`<div class="sig"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a> <span class="meta">★ ${r.stars.toLocaleString()} · ${esc(r.lang)} · ${esc(r.created)}</span><div class="d">${esc(r.desc)}</div>${tags(r.match)}</div>`).join('')||'<div class="empty">수집된 저장소가 없어요.</div>';
+  $('#hn').innerHTML=S.hn.map(h=>`<div class="sig"><a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.title)}</a><div class="d">${h.points.toLocaleString()}점 · 댓글 ${h.comments.toLocaleString()} · ${esc(h.date)}</div>${tags(h.match)}</div>`).join('')||'<div class="empty">수집된 글이 없어요.</div>';
+}
+
+// 상세
+function people(x){
+  const T={kr:'국내 저자',tr:'역자',rs:'한국 연구자',dv:'개발자'};
+  const list={
+    kr:(x.kr_authors||[]).map(a=>`<div class="bk"><b>${esc(a.name)}</b>${a.hanbit?'<span class="hb">한빛 저자</span>':''}<div class="m">관련 저서 ${a.books}권 · 최근 <a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.latest)}</a> (${esc(a.publisher)}, ${esc(a.pub||'')})</div></div>`),
+    tr:(x.translators||[]).map(a=>`<div class="bk"><b>${esc(a.name)}</b>${a.hanbit?'<span class="hb">한빛 역자</span>':''}<div class="m">관련 번역서 ${a.books}권 · 최근 <a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.latest)}</a> (${esc(a.publisher)})</div></div>`),
+    rs:x.researchers==null?['<div class="empty">논문 검색 한도 때문에 기회 점수 상위 주제만 찾았어요. OPENALEX_API_KEY를 설정하면 모든 주제에서 찾아요.</div>']:(x.researchers.map(a=>`<div class="bk"><a href="${esc(a.url)}" target="_blank" rel="noopener"><b>${esc(a.name)}</b></a><div class="m">최근 2년 관련 논문 ${a.works}편 (국내 기관 소속)</div></div>`)),
+    dv:(x.devs||[]).map(a=>`<div class="bk"><a href="${esc(a.url)}" target="_blank" rel="noopener"><b>${esc(a.name)}</b></a><div class="m">GitHub 프로필 소개에 ‘${esc(x.en.replace(/"/g,'').split(' OR ')[0])}’ 관련 키워드, 위치 한국</div></div>`),
+  };
+  const keys=Object.keys(T).filter(k=>k!=='dv'||['dev','ai'].includes(x.field));
+  if(!keys.includes(st.tab))st.tab='kr';
+  return `<div class="tabs" role="tablist">${keys.map(k=>`<button role="tab" data-tab="${k}" aria-selected="${st.tab===k}" class="${st.tab===k?'on':''}">${T[k]} ${list[k].length&&!(k==='rs'&&x.researchers==null)?list[k].length:''}</button>`).join('')}</div>
+   <div>${list[st.tab].join('')||'<div class="empty">찾은 후보가 없어요. 아래 검색 바로가기를 써 보세요.</div>'}</div>`;
+}
+function detail(id){
+  const x=st.d.topics.find(t=>t.id===id);if(!x)return;
+  st.open=id;
+  const F=st.d.fields,q=encodeURIComponent(x.ko),qe=encodeURIComponent(x.foreign);
+  const links=[['브런치',`https://brunch.co.kr/search?q=${q}`],['유튜브',`https://www.youtube.com/results?search_query=${q}`],['velog',`https://velog.io/search?q=${q}`],['네이버',`https://search.naver.com/search.naver?query=${q}`],['구글 학술검색',`https://scholar.google.com/scholar?q=${qe}`],['알라딘 국내',x.kr_url],['알라딘 해외',x.fo_url]];
+  $('#dc').innerHTML=`<div class="dh"><div><div class="ts"><span class="dot" style="background:${fcol(x.field)}"></span> ${esc(F[x.field])} · <span class="zone z${esc(x.zone)}">${esc(x.zone)}</span></div><h2 id="dt">${esc(x.name)}</h2></div><button class="x" id="close" aria-label="닫기">×</button></div>
+  <div class="db">
+   <div class="kp"><div class="k main"><b>${num(x.score)}</b><span>기회 점수</span></div><div class="k"><b>${num(x.heat)}</b><span>화제성</span></div><div class="k"><b>${num(x.overseas)}</b><span>해외 출간</span></div><div class="k"><b>${num(x.gap)}</b><span>국내 공백</span></div></div>
+   <ul class="why">${x.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+   <div class="g2">
+    <div><h3>저자 후보</h3>${people(x)}
+      <h3>더 찾아보기</h3><div class="links">${links.map(([l,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`).join('')}</div></div>
+    <div><h3>국내 경쟁서 <span class="meta">알라딘 판매량순 · 최근 신간 먼저</span></h3>
+      ${x.kr_books.map(b=>`<div class="bk"><a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.title)}</a>${b.recent?'<span class="new">최근</span>':''}<div class="m">${esc(b.people)} · ${esc(b.publisher)} · ${esc(b.pub||'')}</div></div>`).join('')||'<div class="empty">관련 국내서를 찾지 못했어요.</div>'}
+      <h3>해외 신간 <span class="meta">최근 18개월</span></h3>
+      ${x.fo_books.map(b=>`<div class="bk"><a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.title)}</a><div class="m">${esc(b.people)} · ${esc(b.publisher)} · ${esc(b.pub||'')}</div></div>`).join('')||'<div class="empty">최근 해외 신간이 없어요.</div>'}
+    </div>
+   </div>
+   <h3>기획 메모</h3>
+   <div class="meta">근거, 경쟁서, 저자 후보를 정리한 메모를 복사해요. 기획안 스킬(hanbit-book-planning, hanbit-translation-planning)에 붙여 넣으면 바로 이어서 쓸 수 있어요.</div>
+   <p><button class="copy" id="copy">기획 메모 복사</button> <span class="meta" id="copied" aria-live="polite"></span></p>
+  </div>`;
+  const dlg=$('#dlg');if(!dlg.open)dlg.showModal();
+  if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
+}
+function memo(x){
+  const F=st.d.fields,L=[];
+  L.push(`[기획 레이더 메모] ${x.name} (${F[x.field]}) · ${st.d.date}`);
+  L.push(`기회 점수 ${num(x.score)} / 화제성 ${num(x.heat)} · 해외 출간 ${num(x.overseas)} · 국내 공백 ${num(x.gap)} (구역: ${x.zone})`,'','근거');
+  x.why.forEach(w=>L.push('- '+w));
+  L.push('','국내 경쟁서');x.kr_books.slice(0,6).forEach(b=>L.push(`- ${b.title} / ${b.people} / ${b.publisher} / ${b.pub||''}${b.recent?' (최근)':''}`));
+  L.push('','해외 신간');x.fo_books.slice(0,5).forEach(b=>L.push(`- ${b.title} / ${b.people} / ${b.publisher} / ${b.pub||''}`));
+  L.push('','저자 후보');
+  (x.kr_authors||[]).slice(0,5).forEach(a=>L.push(`- [국내 저자] ${a.name}: 관련 저서 ${a.books}권, 최근 『${a.latest}』(${a.publisher})${a.hanbit?' · 한빛 저자':''}`));
+  (x.translators||[]).slice(0,3).forEach(a=>L.push(`- [역자] ${a.name}: 관련 번역서 ${a.books}권, 최근 『${a.latest}』(${a.publisher})`));
+  (x.researchers||[]).slice(0,4).forEach(a=>L.push(`- [연구자] ${a.name}: 최근 2년 관련 논문 ${a.works}편 ${a.url}`));
+  (x.devs||[]).slice(0,4).forEach(a=>L.push(`- [개발자] ${a.name} ${a.url}`));
+  L.push('','다음 단계: 국내 저자 기획은 hanbit-book-planning, 번역서 기획은 hanbit-translation-planning 스킬에 이 메모를 붙여 넣어 기획안을 작성하세요.');
+  return L.join('\n');
+}
+function close(){const d=$('#dlg');if(d.open)d.close();}
+$('#dlg').addEventListener('close',()=>{st.open=null;if(location.hash)history.replaceState(null,'',location.pathname+location.search)});
+$('#dlg').addEventListener('click',async e=>{
+  if(e.target===$('#dlg')||e.target.closest('#close'))return close();
+  const tb=e.target.closest('[data-tab]');if(tb){st.tab=tb.dataset.tab;return detail(st.open);}
+  if(e.target.closest('#copy')){const x=st.d.topics.find(t=>t.id===st.open);
+    try{await navigator.clipboard.writeText(memo(x));$('#copied').textContent='복사했어요';}catch{$('#copied').textContent='복사가 막혀 있어요. 아래 내용을 직접 선택해 복사하세요.';const pre=document.createElement('pre');pre.style.whiteSpace='pre-wrap';pre.style.fontSize='13px';pre.textContent=memo(x);$('#copy').parentElement.after(pre);}}
+});
+document.addEventListener('click',e=>{
+  const f=e.target.closest('#fields [data-f]');if(f){st.field=f.dataset.f;set(st.d);return;}
+  const t=e.target.closest('[data-id]');if(t&&!e.target.closest('dialog')){st.tab='kr';detail(t.dataset.id);}
+});
+document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('circle[data-id]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();detail(t.dataset.id);}});
+$('#q').oninput=e=>{st.q=e.target.value.trim().toLowerCase();rows();};
+$('#sort').onchange=e=>{st.sort=e.target.value;rows();};
+$('#zone').onchange=e=>{st.zone=e.target.value;rows();};
+function route(){const h=location.hash.slice(1);if(h&&st.d.topics.some(t=>t.id===h))detail(h);}
+addEventListener('hashchange',()=>st.d&&route());
+if(dates.length)load(dates[0],set);else $('#headline').textContent='아직 수집된 데이터가 없어요. python run_radar.py 를 실행하세요.';
+}
+</script>
+</body>
+</html>
